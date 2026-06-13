@@ -97,7 +97,8 @@ it works wherever you host the files):
 <stella-emulator src="games/yourgame.bin" width="400px"></stella-emulator>
 ```
 
-Attributes: `src`, `controls`, `bare` (screen only), `muted`, `width`.
+Attributes: `src`, `controls`, `bare` (screen only), `muted`, `crop` (fill the
+frame "as seen on TV"), `width`.
 Methods: `loadURL(url)`, `loadROM(bytes)`, `play()`, `pause()`, `select()`,
 `gameReset()`, `powerCycle()`, `forceControllers(left, right)`.
 Events: `stella-ready`, `stella-load`, `stella-error`.

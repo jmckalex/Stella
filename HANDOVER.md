@@ -115,10 +115,15 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
   cross-origin-isolation headers, so it runs on any static host. The core only
   spawns threads in paths the libretro driver never enters — except
   `TimerManager`, which is lazily threaded.
-- **`TimerManager` change (the one upstream edit).** `src/common/TimerManager.{hxx,cxx}`
+- **`TimerManager` change (one of two upstream edits).** `src/common/TimerManager.{hxx,cxx}`
   gained an `#if defined(__EMSCRIPTEN__)` path: no worker thread is started;
   instead `serviceTimers()` is pumped once per frame from `wasm_main.cxx`.
   Guarded, so other ports are unaffected.
+- **Cartridge switching (the other upstream edit).** `StellaLIBRETRO` cached the
+  TIA-surface pointer in `render_surface` and only fetched it when null, but
+  `destroy()` never cleared it — so loading a 2nd ROM rendered from the freed
+  old surface (garbled). Fixed by nulling `render_surface`/`render_width`/
+  `render_height` in `StellaLIBRETRO::destroy()` (a latent libretro bug too).
 - **Filesystem = MEMFS (do NOT use `-sFILESYSTEM=0`).** `FSNodeLIBRETRO::exists()`
   always returns true, so the core probes optional files (`.pro`, palette,
   nvram); they must fail *cleanly* (a missing-file `ifstream`), which needs a
@@ -135,7 +140,17 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
   `stella_uses_paddles()`.
 - **Canvas sizing is viewport-bounded.** `app.js` sets `--stella-ar` (display
   aspect); `index.html` caps width by `calc((100vh - 200px) * var(--stella-ar))`
-  so tall games (e.g. Demon Attack) are fully visible without fullscreen.
+  so tall games (e.g. Demon Attack) are fully visible without fullscreen. The
+  game wrapper must be `flex-shrink:0` and `body` `min-height:100vh` (not
+  `height:100%`), or the flex column squashes the game and `overflow:hidden`
+  clips it. Fullscreen sizes the canvas by `min(100vw, calc(100vh * --stella-ar))`
+  (plain `width:auto` falls back to the tiny native backing size).
+- **Overscan / authentic borders.** Some games (Pitfall) output a black left
+  margin (~8px) + top/bottom blank that real CRTs overscanned off-screen; the
+  default full-signal view shows them (faithful, matches desktop/libretro
+  Stella). `stella_set_crop()` mirrors libretro `crop_hoverscan` (skip left
+  8px / 26px under the NTSC filter) to fill the frame — default On in
+  `index.html`, opt-in `crop` attribute on the component.
 - **Template-literal gotcha.** The element's big `TEMPLATE` is a JS template
   literal — never put backticks in comments inside it (silently closes the
   literal; `node --check` tolerates it, browsers throw).
@@ -195,6 +210,8 @@ Modified (upstream):
 ```
 src/common/TimerManager.hxx       + serviceTimers() declaration (__EMSCRIPTEN__)
 src/common/TimerManager.cxx       + thread-free Emscripten timer path
+src/os/libretro/StellaLIBRETRO.cxx  reset cached video pointers in destroy()
+                                    (fixes garbled cartridge switching)
 ```
 
 ---
@@ -205,7 +222,7 @@ Exported `stella_*` functions (see `EXPORTED_FUNCTIONS` in `build.sh`):
 `load_rom`, `run_frame`, `reset`, `video_ready`, `frame_buffer`,
 `frame_width`/`frame_height`, `aspect`, `fps`, `is_ntsc`, `audio_buffer`,
 `audio_samples`, `sample_rate`, `set_input`, `set_paddle`, `set_console_format`,
-`set_stereo`, `set_filter`, `set_phosphor`, `uses_paddles`,
+`set_stereo`, `set_filter`, `set_phosphor`, `set_crop`, `uses_paddles`,
 `force_controllers`, and debug read-backs `debug_pin` / `debug_paddle` /
 `debug_swchb`.
 

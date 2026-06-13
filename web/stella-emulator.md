@@ -379,6 +379,7 @@ only zipped ROMs are affected.
 | No sound | Click the screen once (autoplay policy), and check the Mute button / `muted` attribute. |
 | A single harmless `File open/read error` in the console per load | Expected — the core probes for an optional per-ROM settings file that doesn't exist in the browser, then uses built-in defaults. |
 | Paddle game feels wrong on keys | Use the mouse/trackpad — paddles are pointer-driven; keys are for joystick games. |
+| A game shows a black border on one side / doesn't fill the frame | That's the authentic full video signal (real CRTs overscanned it off). Add the `crop` attribute to fill the frame "as seen on TV". |
 
 ---
 
