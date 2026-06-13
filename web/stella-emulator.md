@@ -142,6 +142,7 @@ the first `.a26`/`.bin`/`.rom` entry is used.
 | `controls` | boolean | off | Show the built-in toolbar (Load, Pause, Select, Reset, Power, Fullscreen, Mute). |
 | `bare` | boolean | off | Render only the screen — no toolbar and no "click to load" overlay. Use when your page provides its own UI. |
 | `muted` | boolean | off | Start with audio muted. |
+| `crop` | boolean | off | Crop the horizontal overscan border, so games fill the frame "as seen on a CRT TV". Some games (e.g. Pitfall) draw a black left margin that real TVs overscanned off-screen; this removes it. Off = the faithful full signal. |
 | `width` | CSS length | `100%` | Width of the element (e.g. `width="480px"`). Height follows the game's aspect ratio. Equivalent to setting the `--stella-width` CSS variable. |
 
 Boolean attributes follow the HTML convention — *presence* means on:

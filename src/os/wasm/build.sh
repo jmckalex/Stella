@@ -88,7 +88,7 @@ EXPORTS+='"_stella_video_ready","_stella_frame_buffer","_stella_frame_width","_s
 EXPORTS+='"_stella_aspect","_stella_fps","_stella_is_ntsc",'
 EXPORTS+='"_stella_audio_buffer","_stella_audio_samples","_stella_sample_rate",'
 EXPORTS+='"_stella_set_input","_stella_set_paddle",'
-EXPORTS+='"_stella_set_console_format","_stella_set_stereo","_stella_set_filter","_stella_set_phosphor",'
+EXPORTS+='"_stella_set_console_format","_stella_set_stereo","_stella_set_filter","_stella_set_phosphor","_stella_set_crop",'
 EXPORTS+='"_stella_uses_paddles","_stella_force_controllers","_stella_debug_pin","_stella_debug_paddle","_stella_debug_swchb",'
 EXPORTS+='"_malloc","_free"]'
 

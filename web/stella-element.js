@@ -133,6 +133,7 @@ class StellaEmulator extends HTMLElement {
 
     this._ready = this.stella.init();
     await this._ready;
+    if (this.hasAttribute('crop')) this.stella.setCrop(true);
     this._emit('stella-ready');
 
     const src = this.getAttribute('src');

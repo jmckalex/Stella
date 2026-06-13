@@ -111,6 +111,7 @@ export class Stella {
       setStereo:        wrap('stella_set_stereo', null, ['number']),
       setFilter:        wrap('stella_set_filter', null, ['number']),
       setPhosphor:      wrap('stella_set_phosphor', null, ['number', 'number']),
+      setCrop:          wrap('stella_set_crop', null, ['number']),
     };
     this.status('Core ready — load a ROM (.a26 / .bin / .zip).');
   }
@@ -394,6 +395,11 @@ export class Stella {
   }
 
   // ---- Misc config -------------------------------------------------------
+  // Crop the horizontal overscan so games fill the frame "as seen on TV".
+  setCrop(on) {
+    this.crop = !!on;
+    if (this.api) { this.api.setCrop(on ? 1 : 0); this.lastWidth = this.lastHeight = 0; }
+  }
   setFilter(preset) { if (this.api) this.api.setFilter(preset); }
   setPhosphor(mode, blend) { if (this.api) this.api.setPhosphor(mode, blend); }
   setStereo(mode) { if (this.api) this.api.setStereo(mode); }

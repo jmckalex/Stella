@@ -134,6 +134,7 @@
     <button id="select" disabled title="Console Select switch (cycles game variations)">Select</button>
     <button id="gamereset" disabled title="Console Reset switch — starts most games">▶ Reset (start)</button>
     <button id="power" disabled title="Power-cycle the console">⟲ Power</button>
+    <button id="crop" disabled title="Crop the overscan border (as seen on a CRT TV)">Crop: On</button>
     <button id="fullscreen" disabled>⛶ Fullscreen</button>
     <select id="filter" title="TV / video filter">
       <option value="0">Filter: None</option>
@@ -196,6 +197,7 @@
   const selectBtn = document.getElementById('select');
   const gameResetBtn = document.getElementById('gamereset');
   const powerBtn = document.getElementById('power');
+  const cropBtn = document.getElementById('crop');
   const fsBtn = document.getElementById('fullscreen');
   const filterSel = document.getElementById('filter');
   const phosphorSel = document.getElementById('phosphor');
@@ -206,11 +208,12 @@
   await stella.init();
   stella.bindKeyboard(window);   // page-wide keyboard (joystick)
   stella.bindPointer(canvas);    // pointer over the screen (paddles)
+  stella.setCrop(true);          // default to the "as seen on TV" cropped view
 
   function afterLoad(ok) {
     if (!ok) return;
     pauseBtn.disabled = selectBtn.disabled = gameResetBtn.disabled =
-      powerBtn.disabled = fsBtn.disabled = false;
+      powerBtn.disabled = cropBtn.disabled = fsBtn.disabled = false;
     pauseBtn.textContent = '⏸ Pause';
     drophint.style.display = 'none';
   }
@@ -232,6 +235,10 @@
   selectBtn.addEventListener('click', () => stella.select());
   gameResetBtn.addEventListener('click', () => stella.gameReset());
   powerBtn.addEventListener('click', () => stella.powerCycle());
+  cropBtn.addEventListener('click', () => {
+    stella.setCrop(!stella.crop);
+    cropBtn.textContent = 'Crop: ' + (stella.crop ? 'On' : 'Off');
+  });
   fsBtn.addEventListener('click', () => {
     if (wrap.requestFullscreen) wrap.requestFullscreen();
   });
