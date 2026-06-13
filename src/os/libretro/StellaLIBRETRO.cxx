@@ -121,6 +121,12 @@ void StellaLIBRETRO::destroy()
   video_ready = false;
   audio_samples = 0;
 
+  // Invalidate cached video pointers: the TIA surface is owned by the console
+  // and is freed here, so getVideoBuffer() must re-fetch it after the next
+  // create() (otherwise switching cartridges renders from a freed buffer).
+  render_surface = nullptr;
+  render_width = render_height = 0;
+
   myOSystem.reset();
 }
 
