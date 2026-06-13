@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>&lt;stella-emulator&gt; — drop-in example</title>
+<style>
+  body { background:#14161c; color:#e8e8ea; font-family:system-ui,sans-serif;
+         max-width:720px; margin:0 auto; padding:24px; line-height:1.5; }
+  h1 span { color:#e8821e; }
+  code, pre { background:#1e2129; border:1px solid #2c3038; border-radius:6px; }
+  code { padding:1px 5px; } pre { padding:12px; overflow:auto; }
+  stella-emulator { width:480px; max-width:100%; margin:16px 0; }
+  a { color:#e8821e; }
+</style>
+<!-- 1) Include the component (one module; assets resolve relative to it). -->
+<script type="module" src="./stella-element.js"></script>
+</head>
+<body>
+  <h1><span>&lt;stella-emulator&gt;</span> drop-in example</h1>
+
+  <p>This whole emulator is one custom element. The simplest usage — with the
+  built-in toolbar so you can load your own cartridge:</p>
+
+  <pre>&lt;script type="module" src="stella-element.js"&gt;&lt;/script&gt;
+&lt;stella-emulator controls&gt;&lt;/stella-emulator&gt;</pre>
+
+  <!-- 2) Drop it in. Click "Load", or drag a .a26/.bin/.zip onto the screen. -->
+  <stella-emulator id="vcs" controls></stella-emulator>
+
+  <p>The component emits lifecycle events — here's a live log of them from the
+  emulator above (load a ROM to see <code>stella-load</code> fire):</p>
+  <pre id="eventlog" style="min-height:4em;max-height:10em;overflow:auto">waiting for events…</pre>
+  <script type="module">
+    const el = document.getElementById('vcs');
+    const log = document.getElementById('eventlog');
+    let first = true;
+    const add = (line) => {
+      if (first) { log.textContent = ''; first = false; }
+      const t = new Date().toLocaleTimeString();
+      log.textContent += `[${t}] ${line}\n`;
+      log.scrollTop = log.scrollHeight;
+    };
+    el.addEventListener('stella-ready', () => add('stella-ready — core loaded'));
+    el.addEventListener('stella-load',  (e) => add(`stella-load — ${e.detail.name} (${e.detail.paddles ? 'paddles' : 'joystick'})`));
+    el.addEventListener('stella-error', (e) => add(`stella-error — ${e.detail.message}`));
+  </script>
+
+  <p>Or point it straight at a ROM URL and it autoplays (click once to enable
+  sound, per browser autoplay rules):</p>
+
+  <pre>&lt;stella-emulator src="games/yourgame.bin" width="400px"&gt;&lt;/stella-emulator&gt;</pre>
+
+  <p><b>Controls.</b> Click the screen to give it focus, then:
+  arrow keys + <kbd>Space</kbd> for the joystick;
+  for paddle games (auto-detected) move the mouse/trackpad over the screen and
+  click to fire. Gamepads work too.</p>
+
+  <p>You can also drive it from JavaScript:</p>
+  <pre>const el = document.querySelector('stella-emulator');
+await el.loadURL('games/yourgame.bin');
+el.gameReset();          // press the Reset switch — starts most games
+el.pause(); el.play();   // transport
+el.powerCycle();         // cold reset
+// override auto-detected controllers if you like:
+el.forceControllers('PADDLES', 'PADDLES');</pre>
+
+  <p style="color:#9aa0ad;font-size:13px">ROMs are processed entirely in your
+  browser and never uploaded. Powered by
+  <a href="https://stella-emu.github.io/" target="_blank" rel="noopener">Stella</a>,
+  compiled to WebAssembly.</p>
+</body>
+</html>
