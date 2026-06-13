@@ -47,6 +47,15 @@ const TEMPLATE = `
       image-rendering: pixelated; background: #000;
       aspect-ratio: 4 / 3;
     }
+    /* Fullscreen: scale up preserving aspect, bounded by both dimensions
+       (width:auto would fall back to the tiny native backing-store size). */
+    .wrap:fullscreen {
+      display: flex; align-items: center; justify-content: center; background: #000;
+    }
+    .wrap:fullscreen canvas {
+      width: min(100vw, calc(100vh * var(--stella-ar, 1.333)));
+      height: auto;
+    }
     .overlay {
       position: absolute; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 8px;
