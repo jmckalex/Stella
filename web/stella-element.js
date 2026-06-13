@@ -66,6 +66,7 @@ const TEMPLATE = `
     .overlay b { color: #fff; font-size: 16px; }
     .bar {
       display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      justify-content: center;          /* centre the toolbar under the screen */
       padding: 8px; background: #1e2129;
     }
     .bar[hidden] { display: none; }
@@ -75,7 +76,9 @@ const TEMPLATE = `
     }
     button:hover, label.file:hover { border-color: var(--accent); }
     label.file input { display: none; }
-    .status { color: #9aa0ad; font-size: 12px; margin-left: auto; }
+    /* status sits on its own centred line below the buttons */
+    .status { color: #9aa0ad; font-size: 12px; flex-basis: 100%; text-align: center; }
+    .status:empty { display: none; }
     .dragover { outline: 2px dashed var(--accent); outline-offset: -6px; }
   </style>
   <div class="wrap" part="screen" tabindex="0">
