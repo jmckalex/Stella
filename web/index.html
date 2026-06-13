@@ -97,6 +97,30 @@
     text-align: center; width: min(92vw, 760px);
   }
 
+  .crop-panel {
+    width: min(92vw, 760px);
+    background: var(--panel); border: 1px solid #2c3038; border-radius: 10px;
+    padding: 12px 16px; font-size: 13px; color: var(--muted);
+  }
+  .crop-panel[hidden] { display: none; }
+  .crop-head { margin-bottom: 8px; }
+  .crop-head b { color: var(--text); }
+  .crop-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px;
+  }
+  .crop-grid label {
+    display: grid; grid-template-columns: 56px 1fr 28px; align-items: center; gap: 8px;
+    color: var(--text);
+  }
+  .crop-grid input[type=range] { width: 100%; accent-color: var(--accent); }
+  .crop-grid output { text-align: right; font-variant-numeric: tabular-nums; }
+  .crop-actions { margin-top: 10px; display: flex; gap: 8px; }
+  .crop-actions button {
+    background: var(--panel); color: var(--text); border: 1px solid #333845;
+    border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+  }
+  .crop-actions button:hover { border-color: var(--accent); }
+  @media (max-width: 520px) { .crop-grid { grid-template-columns: 1fr; } }
   .legend {
     width: min(92vw, 760px);
     background: var(--panel); border: 1px solid #2c3038; border-radius: 10px;
@@ -134,7 +158,7 @@
     <button id="select" disabled title="Console Select switch (cycles game variations)">Select</button>
     <button id="gamereset" disabled title="Console Reset switch — starts most games">▶ Reset (start)</button>
     <button id="power" disabled title="Power-cycle the console">⟲ Power</button>
-    <button id="crop" disabled title="Crop the overscan border (as seen on a CRT TV)">Crop: On</button>
+    <button id="cropbtn" disabled title="Adjust the overscan crop (trim black borders)">⚙ Crop…</button>
     <button id="fullscreen" disabled>⛶ Fullscreen</button>
     <select id="filter" title="TV / video filter">
       <option value="0">Filter: None</option>
@@ -148,6 +172,23 @@
       <option value="1">Off</option>
       <option value="2">On</option>
     </select>
+  </div>
+
+  <div id="cropPanel" class="crop-panel" hidden>
+    <div class="crop-head">
+      <b>Crop overscan</b> — trim black borders so the game fills the frame
+      (each cartridge differs)
+    </div>
+    <div class="crop-grid">
+      <label>Left  <input type="range" id="cropL" min="0" max="32" value="8"><output id="cropLv">8</output></label>
+      <label>Right <input type="range" id="cropR" min="0" max="32" value="0"><output id="cropRv">0</output></label>
+      <label>Top   <input type="range" id="cropT" min="0" max="48" value="0"><output id="cropTv">0</output></label>
+      <label>Bottom<input type="range" id="cropB" min="0" max="48" value="0"><output id="cropBv">0</output></label>
+    </div>
+    <div class="crop-actions">
+      <button id="cropReset" type="button">Reset (no crop)</button>
+      <button id="cropTv2" type="button">TV default</button>
+    </div>
   </div>
 
   <div id="status">Initialising…</div>
@@ -197,7 +238,8 @@
   const selectBtn = document.getElementById('select');
   const gameResetBtn = document.getElementById('gamereset');
   const powerBtn = document.getElementById('power');
-  const cropBtn = document.getElementById('crop');
+  const cropBtn = document.getElementById('cropbtn');
+  const cropPanel = document.getElementById('cropPanel');
   const fsBtn = document.getElementById('fullscreen');
   const filterSel = document.getElementById('filter');
   const phosphorSel = document.getElementById('phosphor');
@@ -208,7 +250,38 @@
   await stella.init();
   stella.bindKeyboard(window);   // page-wide keyboard (joystick)
   stella.bindPointer(canvas);    // pointer over the screen (paddles)
-  stella.setCrop(true);          // default to the "as seen on TV" cropped view
+
+  // ---- Crop settings (persisted) ----------------------------------------
+  const CROP_KEY = 'stella.crop';
+  const TV_DEFAULT = { left: 8, right: 0, top: 0, bottom: 0 };
+  const cropInputs = { left: document.getElementById('cropL'), right: document.getElementById('cropR'),
+                       top: document.getElementById('cropT'), bottom: document.getElementById('cropB') };
+  const cropOut = { left: document.getElementById('cropLv'), right: document.getElementById('cropRv'),
+                    top: document.getElementById('cropTv'), bottom: document.getElementById('cropBv') };
+
+  function readCrop() {
+    return { left: +cropInputs.left.value, right: +cropInputs.right.value,
+             top: +cropInputs.top.value, bottom: +cropInputs.bottom.value };
+  }
+  function applyCrop(save = true) {
+    const r = readCrop();
+    for (const k of ['left','right','top','bottom']) cropOut[k].value = r[k];
+    stella.setCropRect(r);
+    if (save) localStorage.setItem(CROP_KEY, JSON.stringify(r));
+  }
+  function setCropUI(r) {
+    for (const k of ['left','right','top','bottom']) cropInputs[k].value = r[k] ?? 0;
+    applyCrop(false);
+  }
+  // Load saved crop (or the TV default the first time).
+  let savedCrop = TV_DEFAULT;
+  try { const s = JSON.parse(localStorage.getItem(CROP_KEY)); if (s) savedCrop = s; } catch {}
+  setCropUI(savedCrop);
+
+  for (const inp of Object.values(cropInputs)) inp.addEventListener('input', () => applyCrop());
+  document.getElementById('cropReset').addEventListener('click', () => setCropUIAndSave({ left:0, right:0, top:0, bottom:0 }));
+  document.getElementById('cropTv2').addEventListener('click', () => setCropUIAndSave(TV_DEFAULT));
+  function setCropUIAndSave(r) { setCropUI(r); localStorage.setItem(CROP_KEY, JSON.stringify(r)); }
 
   function afterLoad(ok) {
     if (!ok) return;
@@ -235,10 +308,7 @@
   selectBtn.addEventListener('click', () => stella.select());
   gameResetBtn.addEventListener('click', () => stella.gameReset());
   powerBtn.addEventListener('click', () => stella.powerCycle());
-  cropBtn.addEventListener('click', () => {
-    stella.setCrop(!stella.crop);
-    cropBtn.textContent = 'Crop: ' + (stella.crop ? 'On' : 'Off');
-  });
+  cropBtn.addEventListener('click', () => { cropPanel.hidden = !cropPanel.hidden; });
   fsBtn.addEventListener('click', () => {
     if (wrap.requestFullscreen) wrap.requestFullscreen();
   });

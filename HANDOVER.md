@@ -145,12 +145,15 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
   `height:100%`), or the flex column squashes the game and `overflow:hidden`
   clips it. Fullscreen sizes the canvas by `min(100vw, calc(100vh * --stella-ar))`
   (plain `width:auto` falls back to the tiny native backing size).
-- **Overscan / authentic borders.** Some games (Pitfall) output a black left
-  margin (~8px) + top/bottom blank that real CRTs overscanned off-screen; the
-  default full-signal view shows them (faithful, matches desktop/libretro
-  Stella). `stella_set_crop()` mirrors libretro `crop_hoverscan` (skip left
-  8px / 26px under the NTSC filter) to fill the frame — default On in
-  `index.html`, opt-in `crop` attribute on the component.
+- **Overscan / authentic borders (per-side crop).** Games output black margins
+  that real CRTs overscanned off-screen, and *every cartridge frames its picture
+  differently* (Pitfall: 8px left; Kaboom!: 8px left **and** right; plus top/
+  bottom blanking), so a one-size crop can't work. `stella_set_crop(l,r,t,b)`
+  trims each side independently (source-frame px); `convertFrame()` offsets by
+  l/t and shrinks by l+r / t+b; `stella_aspect()` derives the ratio from the
+  cropped vs full dimensions. The full-page app has a **⚙ Crop…** settings panel
+  (4 live sliders, persisted to `localStorage`); the component takes `crop`
+  (8px-left preset) and per-side `crop-left/right/top/bottom` attributes.
 - **Template-literal gotcha.** The element's big `TEMPLATE` is a JS template
   literal — never put backticks in comments inside it (silently closes the
   literal; `node --check` tolerates it, browsers throw).

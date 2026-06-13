@@ -451,10 +451,18 @@ Use when your page provides its own UI.</td>
 <td><code>crop</code></td>
 <td>boolean</td>
 <td>off</td>
-<td>Crop the horizontal overscan border, so games fill the frame "as
-seen on a CRT TV". Some games (e.g. Pitfall) draw a black left margin
-that real TVs overscanned off-screen; this removes it. Off = the
-faithful full signal.</td>
+<td>Crop overscan so games fill the frame "as seen on a CRT TV" (boolean
+preset = trim 8px off the left). Off = the faithful full signal.</td>
+</tr>
+<tr>
+<td><code>crop-left</code> / <code>crop-right</code> /
+<code>crop-top</code> / <code>crop-bottom</code></td>
+<td>number (px)</td>
+<td>0</td>
+<td>Fine-grained per-side overscan crop in source-frame pixels. Each
+cartridge frames its picture differently (e.g. Kaboom! has an 8px border
+on <em>both</em> sides), so set these to make a specific game fill the
+frame.</td>
 </tr>
 <tr>
 <td><code>width</code></td>
@@ -840,11 +848,13 @@ that doesn't exist in the browser, then uses built-in defaults.</td>
 joystick games.</td>
 </tr>
 <tr>
-<td>A game shows a black border on one side / doesn't fill the
-frame</td>
+<td>A game shows a black border / doesn't fill the frame</td>
 <td>That's the authentic full video signal (real CRTs overscanned it
-off). Add the <code>crop</code> attribute to fill the frame "as seen on
-TV".</td>
+off), and each cartridge frames differently. Use <code>crop</code> (8px
+left preset) or the per-side
+<code>crop-left</code>/<code>crop-right</code>/<code>crop-top</code>/<code>crop-bottom</code>
+attributes to trim it. In the full-page app, the <strong>⚙
+Crop…</strong> panel has live sliders.</td>
 </tr>
 </tbody>
 </table>

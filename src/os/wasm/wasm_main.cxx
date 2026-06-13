@@ -61,15 +61,10 @@ static uInt32 frameWidth = 0;
 static uInt32 frameHeight = 0;
 static bool romLoaded = false;
 
-// Crop the left horizontal overscan (mirrors libretro's crop_hoverscan): real
-// CRTs overscanned the edges off-screen, so many games (e.g. Pitfall) appear to
-// have a black left margin only when the full signal is shown. Off by default.
-static bool cropOverscan = false;
-static uInt32 cropAmount()
-{
-  if(!cropOverscan || !romLoaded) return 0;
-  return stella.getVideoZoom() == 2 ? 26 : 8;
-}
+// Per-side overscan crop, in source-frame pixels.  Real CRTs overscanned the
+// edges off-screen, and every cartridge frames its picture differently, so the
+// amount to trim on each side is user-adjustable (see the settings panel).
+static uInt32 cropL = 0, cropR = 0, cropT = 0, cropB = 0;
 
 // Cached controller types so input routing matches the auto-detected
 // controllers, exactly as the libretro port does after a reset.
@@ -176,10 +171,15 @@ static Event::Type mapAction(int action)
 // uInt32).  Honours the source pitch and packs the visible region tightly.
 static void convertFrame()
 {
-  const uInt32 crop = cropAmount();
   const uInt32 fullWidth = stella.getVideoWidth();
-  const uInt32 width = (fullWidth > crop) ? fullWidth - crop : fullWidth;
-  const uInt32 height = stella.getVideoHeight();
+  const uInt32 fullHeight = stella.getVideoHeight();
+  // Clamp the crops so at least one pixel survives on each axis.
+  const uInt32 cl = (cropL < fullWidth) ? cropL : 0;
+  const uInt32 cr = (cl + cropR < fullWidth) ? cropR : 0;
+  const uInt32 ct = (cropT < fullHeight) ? cropT : 0;
+  const uInt32 cb = (ct + cropB < fullHeight) ? cropB : 0;
+  const uInt32 width = fullWidth - cl - cr;
+  const uInt32 height = fullHeight - ct - cb;
   const uInt32 pitch = stella.getVideoPitch() / 4;  // in pixels
   const auto* src = static_cast<const uInt32*>(stella.getVideoBuffer());
 
@@ -193,7 +193,7 @@ static void convertFrame()
   uInt32* dst = frameRGBA.data();
   for(uInt32 y = 0; y < height; ++y)
   {
-    const uInt32* row = src + static_cast<size_t>(y) * pitch + crop;
+    const uInt32* row = src + static_cast<size_t>(y + ct) * pitch + cl;
     for(uInt32 x = 0; x < width; ++x)
     {
       const uInt32 p = row[x];                    // 0x00RRGGBB
@@ -262,9 +262,10 @@ EMSCRIPTEN_KEEPALIVE int stella_frame_height() { return static_cast<int>(frameHe
 // pixels; the canvas should be stretched to this ratio.
 EMSCRIPTEN_KEEPALIVE double stella_aspect() {
   double a = stella.getVideoAspect();
-  const uInt32 crop = cropAmount();
-  const uInt32 w = stella.getVideoWidth();
-  if(crop > 0 && w > crop) a *= static_cast<double>(w - crop) / w;  // narrower image
+  const uInt32 fullW = stella.getVideoWidth(), fullH = stella.getVideoHeight();
+  if(frameWidth > 0 && frameHeight > 0 && fullW > 0 && fullH > 0)
+    a *= (static_cast<double>(frameWidth) / fullW) *
+         (static_cast<double>(fullH) / frameHeight);
   return a;
 }
 EMSCRIPTEN_KEEPALIVE double stella_fps()    { return stella.getVideoRate(); }
@@ -315,8 +316,16 @@ EMSCRIPTEN_KEEPALIVE void stella_set_filter(int preset) {
 EMSCRIPTEN_KEEPALIVE void stella_set_phosphor(int mode, int blend) {
   stella.setVideoPhosphor(mode, blend);
 }
-// Crop the left horizontal overscan so games fill the frame "as seen on TV".
-EMSCRIPTEN_KEEPALIVE void stella_set_crop(int enable) { cropOverscan = enable != 0; }
+// Crop the overscan border per side (source-frame pixels) so games fill the
+// frame "as seen on TV"; amounts are user-adjustable since each cartridge
+// frames its picture differently.
+EMSCRIPTEN_KEEPALIVE
+void stella_set_crop(int left, int right, int top, int bottom) {
+  cropL = left   > 0 ? static_cast<uInt32>(left)   : 0;
+  cropR = right  > 0 ? static_cast<uInt32>(right)  : 0;
+  cropT = top    > 0 ? static_cast<uInt32>(top)    : 0;
+  cropB = bottom > 0 ? static_cast<uInt32>(bottom) : 0;
+}
 
 // --- Controller info ----------------------------------------------------
 // Whether either port has a paddle controller, so the front end knows to

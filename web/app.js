@@ -50,6 +50,7 @@ export class Stella {
     this.loaded = false;
     this.running = false;
     this.paddleMode = false;     // true when the loaded ROM uses paddles
+    this.cropRect = { left: 0, right: 0, top: 0, bottom: 0 };  // overscan crop (px)
 
     this.lastWidth = 0;
     this.lastHeight = 0;
@@ -111,7 +112,7 @@ export class Stella {
       setStereo:        wrap('stella_set_stereo', null, ['number']),
       setFilter:        wrap('stella_set_filter', null, ['number']),
       setPhosphor:      wrap('stella_set_phosphor', null, ['number', 'number']),
-      setCrop:          wrap('stella_set_crop', null, ['number']),
+      setCrop:          wrap('stella_set_crop', null, ['number', 'number', 'number', 'number']),
     };
     this.status('Core ready — load a ROM (.a26 / .bin / .zip).');
   }
@@ -395,11 +396,28 @@ export class Stella {
   }
 
   // ---- Misc config -------------------------------------------------------
-  // Crop the horizontal overscan so games fill the frame "as seen on TV".
-  setCrop(on) {
-    this.crop = !!on;
-    if (this.api) { this.api.setCrop(on ? 1 : 0); this.lastWidth = this.lastHeight = 0; }
+  // Crop the overscan border per side (source-frame pixels) so games fill the
+  // frame "as seen on TV". Each cartridge frames differently, so all four sides
+  // are adjustable. Accepts a partial {left,right,top,bottom}.
+  setCropRect(rect = {}) {
+    const c = this.cropRect;
+    this.cropRect = {
+      left:   Math.max(0, rect.left   ?? c.left),
+      right:  Math.max(0, rect.right  ?? c.right),
+      top:    Math.max(0, rect.top    ?? c.top),
+      bottom: Math.max(0, rect.bottom ?? c.bottom),
+    };
+    if (this.api) {
+      const n = this.cropRect;
+      this.api.setCrop(n.left, n.right, n.top, n.bottom);
+      this.lastWidth = this.lastHeight = 0;   // force canvas + aspect re-sync
+    }
   }
+  // Convenience: boolean preset (left 8 = the classic CRT-overscan look).
+  setCrop(on) { this.setCropRect(on ? { left: 8, right: 0, top: 0, bottom: 0 }
+                                     : { left: 0, right: 0, top: 0, bottom: 0 }); }
+  get crop() { const c = this.cropRect; return !!(c.left || c.right || c.top || c.bottom); }
+
   setFilter(preset) { if (this.api) this.api.setFilter(preset); }
   setPhosphor(mode, blend) { if (this.api) this.api.setPhosphor(mode, blend); }
   setStereo(mode) { if (this.api) this.api.setStereo(mode); }

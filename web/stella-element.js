@@ -133,7 +133,7 @@ class StellaEmulator extends HTMLElement {
 
     this._ready = this.stella.init();
     await this._ready;
-    if (this.hasAttribute('crop')) this.stella.setCrop(true);
+    this._applyCropAttrs();
     this._emit('stella-ready');
 
     const src = this.getAttribute('src');
@@ -142,6 +142,22 @@ class StellaEmulator extends HTMLElement {
 
   _emit(type, detail) {
     this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+  }
+
+  // Overscan crop from attributes: `crop` (boolean = classic 8px left) and/or
+  // per-side `crop-left` / `crop-right` / `crop-top` / `crop-bottom` (pixels).
+  _applyCropAttrs() {
+    const sides = ['left', 'right', 'top', 'bottom'];
+    const hasAny = this.hasAttribute('crop') || sides.some(s => this.hasAttribute('crop-' + s));
+    if (!hasAny) return;
+    const base = this.hasAttribute('crop') ? { left: 8, right: 0, top: 0, bottom: 0 }
+                                           : { left: 0, right: 0, top: 0, bottom: 0 };
+    const rect = {};
+    for (const s of sides) {
+      const v = parseInt(this.getAttribute('crop-' + s), 10);
+      rect[s] = Number.isFinite(v) ? v : base[s];
+    }
+    this.stella.setCropRect(rect);
   }
 
   disconnectedCallback() { if (this.stella) this.stella.destroy(); }

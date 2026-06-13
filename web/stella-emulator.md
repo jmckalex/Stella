@@ -142,7 +142,8 @@ the first `.a26`/`.bin`/`.rom` entry is used.
 | `controls` | boolean | off | Show the built-in toolbar (Load, Pause, Select, Reset, Power, Fullscreen, Mute). |
 | `bare` | boolean | off | Render only the screen — no toolbar and no "click to load" overlay. Use when your page provides its own UI. |
 | `muted` | boolean | off | Start with audio muted. |
-| `crop` | boolean | off | Crop the horizontal overscan border, so games fill the frame "as seen on a CRT TV". Some games (e.g. Pitfall) draw a black left margin that real TVs overscanned off-screen; this removes it. Off = the faithful full signal. |
+| `crop` | boolean | off | Crop overscan so games fill the frame "as seen on a CRT TV" (boolean preset = trim 8px off the left). Off = the faithful full signal. |
+| `crop-left` / `crop-right` / `crop-top` / `crop-bottom` | number (px) | 0 | Fine-grained per-side overscan crop in source-frame pixels. Each cartridge frames its picture differently (e.g. Kaboom! has an 8px border on *both* sides), so set these to make a specific game fill the frame. |
 | `width` | CSS length | `100%` | Width of the element (e.g. `width="480px"`). Height follows the game's aspect ratio. Equivalent to setting the `--stella-width` CSS variable. |
 
 Boolean attributes follow the HTML convention — *presence* means on:
@@ -379,7 +380,7 @@ only zipped ROMs are affected.
 | No sound | Click the screen once (autoplay policy), and check the Mute button / `muted` attribute. |
 | A single harmless `File open/read error` in the console per load | Expected — the core probes for an optional per-ROM settings file that doesn't exist in the browser, then uses built-in defaults. |
 | Paddle game feels wrong on keys | Use the mouse/trackpad — paddles are pointer-driven; keys are for joystick games. |
-| A game shows a black border on one side / doesn't fill the frame | That's the authentic full video signal (real CRTs overscanned it off). Add the `crop` attribute to fill the frame "as seen on TV". |
+| A game shows a black border / doesn't fill the frame | That's the authentic full video signal (real CRTs overscanned it off), and each cartridge frames differently. Use `crop` (8px left preset) or the per-side `crop-left`/`crop-right`/`crop-top`/`crop-bottom` attributes to trim it. In the full-page app, the **⚙ Crop…** panel has live sliders. |
 
 ---
 
