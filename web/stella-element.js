@@ -22,6 +22,7 @@
 // auto-detected and driven by moving the pointer over the screen.
 
 import { Stella } from './app.js';
+import { TouchControls } from './touch-controls.js';
 
 const TEMPLATE = `
   <style>
@@ -129,6 +130,13 @@ class StellaEmulator extends HTMLElement {
     this.stella.bindPointer(this._canvas);
     if (this.hasAttribute('muted')) this.stella.muted = true;
 
+    // On-screen touch controls (just below the screen). `touch` attribute:
+    // auto (default, show on touch devices) | on | off.
+    this._touch = new TouchControls(this.stella);
+    this._wrap.insertAdjacentElement('afterend', this._touch.el);
+    const t = this.getAttribute('touch');
+    this._touch.setVisible(t === 'on' ? true : t === 'off' ? false : 'auto');
+
     this._wireUI();
 
     this._ready = this.stella.init();
@@ -224,6 +232,7 @@ class StellaEmulator extends HTMLElement {
     this._resumeAudio();
     this._wrap.focus();
     this._syncPause();
+    this._touch?.update();   // D-pad vs paddle wheel for this game
     this._emit('stella-load', { name, paddles: this.stella.usesPaddles });
   }
 

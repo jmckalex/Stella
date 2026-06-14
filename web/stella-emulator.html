@@ -465,6 +465,15 @@ on <em>both</em> sides), so set these to make a specific game fill the
 frame.</td>
 </tr>
 <tr>
+<td><code>touch</code></td>
+<td><code>auto</code> | <code>on</code> | <code>off</code></td>
+<td><code>auto</code></td>
+<td>On-screen touch controls below the screen, for phones/tablets.
+<code>auto</code> shows them only on touch (coarse-pointer) devices.
+They auto-switch between an 8-way D-pad + fire (joysticks) and a swipe
+wheel + fire (paddles).</td>
+</tr>
+<tr>
 <td><code>width</code></td>
 <td>CSS length</td>
 <td><code>100%</code></td>
@@ -711,6 +720,12 @@ rotation far better than keys. Paddle games are auto-detected.</td>
 <td>D-pad / left stick + face buttons; <strong>Start = Reset</strong>,
 <strong>Back = Select</strong>. For paddle games the left stick X drives
 the dial.</td>
+</tr>
+<tr>
+<td><strong>Touch (mobile)</strong></td>
+<td>On-screen controls appear below the screen on phones/tablets (the
+<code>touch</code> attribute): an 8-way D-pad + Fire for joystick games,
+or a swipe wheel + Fire for paddle games (auto-selected).</td>
 </tr>
 </tbody>
 </table>

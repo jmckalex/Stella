@@ -315,6 +315,10 @@ export class Stella {
     return true;
   }
 
+  // Public input helpers (used by on-screen touch controls etc.)
+  input(action, value) { if (this.api) this.api.setInput(action, value ? 1 : 0); }
+  paddle(index, value) { if (this.api) this.api.setPaddle(index, value); }
+
   // Attach keyboard listeners to `target` (e.g. window, or a focusable element
   // so several instances on a page don't fight over the keyboard).
   bindKeyboard(target) {

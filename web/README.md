@@ -99,7 +99,8 @@ it works wherever you host the files):
 
 Attributes: `src`, `controls`, `bare` (screen only), `muted`, `crop` /
 `crop-left` / `crop-right` / `crop-top` / `crop-bottom` (trim overscan so games
-fill the frame "as seen on TV"; each cartridge differs), `width`.
+fill the frame "as seen on TV"; each cartridge differs), `touch` (on-screen
+controls for mobile: D-pad+fire or paddle wheel, auto by game), `width`.
 Methods: `loadURL(url)`, `loadROM(bytes)`, `play()`, `pause()`, `select()`,
 `gameReset()`, `powerCycle()`, `forceControllers(left, right)`.
 Events: `stella-ready`, `stella-load`, `stella-error`.
@@ -135,6 +136,7 @@ The control scheme adapts to the cartridge's controller (auto-detected):
 | `stella-element.js` | `<stella-emulator>` custom element (Shadow DOM) |
 | `app.js` | `Stella` class: module load, run loop, canvas blit, audio, input, ZIP |
 | `stella-audio-worklet.js` | Ring-buffer `AudioWorklet` processor |
+| `touch-controls.js` | On-screen touch controls (D-pad / paddle wheel) for mobile |
 | `stella.js`, `stella.wasm` | Emscripten build output (generated) |
 | `../src/os/wasm/wasm_main.cxx` | C++ Emscripten glue / C ABI |
 | `../src/os/wasm/build.sh` | Build script |

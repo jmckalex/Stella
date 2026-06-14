@@ -232,6 +232,7 @@
 
 <script type="module">
   import { Stella } from './app.js';
+  import { TouchControls } from './touch-controls.js';
 
   const canvas = document.getElementById('screen');
   const statusEl = document.getElementById('status');
@@ -252,6 +253,10 @@
   await stella.init();
   stella.bindKeyboard(window);   // page-wide keyboard (joystick)
   stella.bindPointer(canvas);    // pointer over the screen (paddles)
+
+  // On-screen touch controls (auto-shown on phones/tablets), just below the screen.
+  const touch = new TouchControls(stella);
+  wrap.insertAdjacentElement('afterend', touch.el);
 
   // ---- Crop settings ----------------------------------------------------
   // Persistence model: a GLOBAL default plus an optional PER-CARTRIDGE override
@@ -308,6 +313,7 @@
     drophint.style.display = 'none';
     currentMd5 = stella.romMD5 || '';
     restoreCropForRom();        // per-cartridge memory
+    touch.update();             // pick D-pad vs paddle wheel for this game
   }
 
   async function loadFromFile(file) {

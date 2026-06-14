@@ -21,6 +21,7 @@ edit** (see §6). Everything else is additive:
 | Tests | `src/os/wasm/headless-test.mjs`, `src/os/wasm/input-test.mjs` | Node smoke tests (video/audio, input-to-hardware) |
 | Web app | `web/index.html`, `web/app.js`, `web/stella-audio-worklet.js` | Full-page emulator UI |
 | Custom element | `web/stella-element.js`, `web/example.html` | `<stella-emulator>` drop-in component + demo |
+| Touch controls | `web/touch-controls.js` | On-screen D-pad/paddle-wheel + fire for mobile |
 | Docs | `web/stella-emulator.md`, `web/stella-emulator.html`, `web/README.md` | Component docs (markdown + standalone HTML) |
 | Build output (generated) | `web/stella.js`, `web/stella.wasm` | Committed so `web/` is directly deployable |
 
@@ -176,7 +177,11 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
   `_pointerPaddle` if a game feels inverted.
 - **One harmless console line per load:** `File open/read error` (the `.pro`
   probe described in §6); cosmetic.
-- **No on-screen touch controls** for phones (keyboard/pointer/gamepad only).
+- **On-screen touch controls** (`web/touch-controls.js`) provide a D-pad+fire
+  (joysticks) / swipe-wheel+fire (paddles), auto-shown on touch devices and in
+  both the app and the component (`touch` attribute). The paddle wheel is
+  relative-swipe; only paddle 0 is mapped. No on-screen Select/Reset (use the
+  toolbar) and no dedicated booster/2nd-fire buttons yet.
 
 ---
 
@@ -184,7 +189,8 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
 
 1. **Persistent saves** via `IDBFS` (mount at the nvram/save path; `FS.syncfs`).
 2. **Save-state UI** — the core already supports it (`Serializer`/`StateManager`).
-3. **On-screen touch D-pad/buttons** for mobile.
+3. **Touch-control polish** — on-screen Select/Reset, a second fire/booster
+   button, and an absolute-position paddle option (see `web/touch-controls.js`).
 4. **Settings UI** — palette, TV filter, phosphor, region, stereo are all
    exposed in the C ABI (`stella_set_*`) but only partly surfaced.
 5. **Controller-remap UI** (keymap is in `app.js DEFAULT_KEYMAP`).
@@ -203,6 +209,7 @@ src/os/wasm/input-test.mjs        node: input-to-hardware test
 web/index.html                    full-page app
 web/app.js                        Stella driver class
 web/stella-audio-worklet.js       audio ring-buffer worklet
+web/touch-controls.js             on-screen touch controls (mobile)
 web/stella-element.js             <stella-emulator> custom element
 web/example.html                  component demo (with live event log)
 web/stella-emulator.md            component documentation (markdown)
