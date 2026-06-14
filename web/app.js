@@ -262,6 +262,11 @@ export class Stella {
         outputChannelCount: [2],
       });
       this.audioNode.connect(this.audioCtx.destination);
+      // Whenever the context (re)starts — e.g. the first user gesture unblocks
+      // autoplay — drop any buffered backlog so playback resumes in sync.
+      this.audioCtx.addEventListener('statechange', () => {
+        if (this.audioCtx.state === 'running') this._flushAudio();
+      });
       this.audioReady = true;
     } catch (e) {
       console.warn('Audio init failed; continuing without sound.', e);
@@ -274,8 +279,19 @@ export class Stella {
     if (this.audioCtx) muted ? this.audioCtx.suspend() : this.audioCtx.resume();
   }
 
+  // Drop any buffered audio so playback restarts at minimal latency.
+  _flushAudio() {
+    this.resamplePos = 0;
+    if (this.audioNode) this.audioNode.port.postMessage('reset');
+  }
+
   _pumpAudio() {
     if (!this.audioReady || !this.audioNode || this.muted) return;
+    // Don't queue audio while the context is suspended (e.g. autoplay-blocked
+    // before the first user gesture). Otherwise the worklet's ring fills with a
+    // backlog that never drains once resumed — a permanent latency. We flush on
+    // resume (see _initAudio) so playback always starts in sync.
+    if (!this.audioCtx || this.audioCtx.state !== 'running') return;
     const count = this.api.audioSamples();   // input stereo frames at emulator rate
     if (count <= 0) return;
 

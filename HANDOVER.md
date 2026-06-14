@@ -132,6 +132,12 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
 - **Audio resampler must keep `resamplePos >= 0`** (`app.js _pumpAudio`). A
   negative carry indexed `src[-2]` → `NaN` at every chunk boundary → constant
   static/hum. Fixed.
+- **Don't queue audio while the `AudioContext` is suspended** (`_pumpAudio`
+  guards on `state === 'running'`). On autoplay-blocked autoload (a ROM loaded
+  via `src=` with no user gesture) the context starts suspended; pumping anyway
+  fills the worklet ring with a ~0.5s backlog that never drains once resumed →
+  a permanent audio delay. A `statechange→running` listener also flushes the
+  ring (`_flushAudio`) so playback always resumes in sync.
 - **Console switches start games.** Most games begin on the `ConsoleReset`
   *switch*, not a power-cycle. The UI exposes separate SELECT / “Reset (start)”
   / Power buttons (`gameReset()`/`select()`/`powerCycle()`), plus `Enter`=Reset
