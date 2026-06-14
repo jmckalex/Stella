@@ -488,6 +488,18 @@ means on: <code>&lt;stella-emulator controls muted&gt;</code>.</p>
 </thead>
 <tbody>
 <tr>
+<td><code>el.crop</code></td>
+<td><code>{left,right,top,bottom}</code></td>
+<td>The current overscan crop in source-frame pixels (read-only
+snapshot). Set it with <code>setCrop()</code>.</td>
+</tr>
+<tr>
+<td><code>el.romMD5</code></td>
+<td><code>string</code></td>
+<td>The loaded cartridge's MD5 — a stable per-ROM id (e.g. to persist
+per-game settings). <code>""</code> until a ROM is loaded.</td>
+</tr>
+<tr>
 <td><code>el.stella</code></td>
 <td><code>Stella</code></td>
 <td>The underlying driver instance (advanced use). Exposes
@@ -559,6 +571,19 @@ most games are started</strong>.</td>
 <td>Alias for <code>powerCycle()</code>.</td>
 </tr>
 <tr>
+<td><code>setCrop(v)</code></td>
+<td>—</td>
+<td>Set the overscan crop. Pass a partial
+<code>{left,right,top,bottom}</code> (pixels), or a boolean
+(<code>true</code> = the 8px-left preset, <code>false</code> =
+none).</td>
+</tr>
+<tr>
+<td><code>resetCrop()</code></td>
+<td>—</td>
+<td>Remove all cropping (show the full signal).</td>
+</tr>
+<tr>
 <td><code>forceControllers(left, right)</code></td>
 <td>—</td>
 <td>Override the auto-detected controllers and rebuild the console
@@ -583,6 +608,24 @@ a game.</p>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">await</span> el<span class="op">.</span><span class="fu">loadURL</span>(<span class="st">&#39;games/combat.bin&#39;</span>)<span class="op">;</span></span>
 <span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  el<span class="op">.</span><span class="fu">gameReset</span>()<span class="op">;</span>          <span class="co">// start the match</span></span>
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
+<h3 id="adjusting-and-remembering-the-crop">Adjusting and remembering
+the crop</h3>
+<p>The crop is fully scriptable, and <code>romMD5</code> gives you a
+stable key for persisting a crop per cartridge:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-load&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> {</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="co">// restore this game&#39;s saved crop, or fall back to a default</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> saved <span class="op">=</span> <span class="bu">JSON</span><span class="op">.</span><span class="fu">parse</span>(localStorage<span class="op">.</span><span class="fu">getItem</span>(<span class="st">&#39;crop:&#39;</span> <span class="op">+</span> el<span class="op">.</span><span class="at">romMD5</span>) <span class="op">||</span> <span class="st">&#39;null&#39;</span>)<span class="op">;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  el<span class="op">.</span><span class="fu">setCrop</span>(saved <span class="op">||</span> { <span class="dt">left</span><span class="op">:</span> <span class="dv">8</span> })<span class="op">;</span>          <span class="co">// Kaboom!? try { left: 8, right: 8 }</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co">// later, after the user tweaks it:</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">rememberCrop</span>() {</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  localStorage<span class="op">.</span><span class="fu">setItem</span>(<span class="st">&#39;crop:&#39;</span> <span class="op">+</span> el<span class="op">.</span><span class="at">romMD5</span><span class="op">,</span> <span class="bu">JSON</span><span class="op">.</span><span class="fu">stringify</span>(el<span class="op">.</span><span class="at">crop</span>))<span class="op">;</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">resetCrop</span>()<span class="op">;</span>                              <span class="co">// or clear it entirely</span></span></code></pre></div>
+<p>(The full-page app, <code>index.html</code>, already does exactly
+this — its <strong>⚙ Crop…</strong> panel remembers a crop per cartridge
+plus a global default, both resettable.)</p>
 <hr />
 <h2 id="events">Events</h2>
 <p>The element dispatches these <code>CustomEvent</code>s (they bubble
@@ -616,11 +659,12 @@ ROMs.</td>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb9"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-ready&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="st">&#39;core ready&#39;</span>))<span class="op">;</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-load&#39;</span><span class="op">,</span> (e) <span class="kw">=&gt;</span> {</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="st">&#39;now playing&#39;</span><span class="op">,</span> e<span class="op">.</span><span class="at">detail</span><span class="op">.</span><span class="at">name</span><span class="op">,</span> e<span class="op">.</span><span class="at">detail</span><span class="op">.</span><span class="at">paddles</span> <span class="op">?</span> <span class="st">&#39;(paddles)&#39;</span> <span class="op">:</span> <span class="st">&#39;&#39;</span>)<span class="op">;</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-error&#39;</span><span class="op">,</span> (e) <span class="kw">=&gt;</span> <span class="fu">alert</span>(<span class="st">&#39;Load failed: &#39;</span> <span class="op">+</span> e<span class="op">.</span><span class="at">detail</span><span class="op">.</span><span class="at">message</span>))<span class="op">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-ready&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="st">&#39;core ready&#39;</span>))<span class="op">;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-load&#39;</span><span class="op">,</span> (e) <span class="kw">=&gt;</span> {</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="st">&#39;now playing&#39;</span><span class="op">,</span> e<span class="op">.</span><span class="at">detail</span><span class="op">.</span><span class="at">name</span><span class="op">,</span> e<span class="op">.</span><span class="at">detail</span><span class="op">.</span><span class="at">paddles</span> <span class="op">?</span> <span class="st">&#39;(paddles)&#39;</span> <span class="op">:</span> <span class="st">&#39;&#39;</span>)<span class="op">;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-error&#39;</span><span class="op">,</span> (e) <span class="kw">=&gt;</span> <span class="fu">alert</span>(<span class="st">&#39;Load failed: &#39;</span> <span class="op">+</span> e<span class="op">.</span><span class="at">detail</span><span class="op">.</span><span class="at">message</span>))<span class="op">;</span></span></code></pre></div>
 <hr />
 <h2 id="controls">Controls</h2>
 <p>Input is <strong>scoped to the element</strong>: it captures the
@@ -682,18 +726,18 @@ the chosen width, with the height following the game's
 (non-square-pixel) aspect ratio.</p>
 <p><strong>Width</strong> — set the <code>width</code> attribute or the
 <code>--stella-width</code> variable:</p>
-<div class="sourceCode" id="cb10"><pre
-class="sourceCode html"><code class="sourceCode html"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">stella-emulator</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;game.bin&quot;</span><span class="ot"> width</span><span class="op">=</span><span class="st">&quot;400px&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">stella-emulator</span><span class="dt">&gt;</span></span></code></pre></div>
 <div class="sourceCode" id="cb11"><pre
-class="sourceCode css"><code class="sourceCode css"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>stella-emulator { <span class="va">--stella-width</span><span class="ch">:</span> <span class="dv">60</span><span class="dt">vw</span><span class="op">;</span> <span class="kw">max-width</span><span class="ch">:</span> <span class="dv">720</span><span class="dt">px</span><span class="op">;</span> }</span></code></pre></div>
+class="sourceCode html"><code class="sourceCode html"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">stella-emulator</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;game.bin&quot;</span><span class="ot"> width</span><span class="op">=</span><span class="st">&quot;400px&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">stella-emulator</span><span class="dt">&gt;</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode css"><code class="sourceCode css"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>stella-emulator { <span class="va">--stella-width</span><span class="ch">:</span> <span class="dv">60</span><span class="dt">vw</span><span class="op">;</span> <span class="kw">max-width</span><span class="ch">:</span> <span class="dv">720</span><span class="dt">px</span><span class="op">;</span> }</span></code></pre></div>
 <p><strong>Fit to a box</strong> — to keep the whole frame inside a
 fixed area, constrain the element and the canvas will letterbox to its
 aspect ratio:</p>
-<div class="sourceCode" id="cb12"><pre
-class="sourceCode css"><code class="sourceCode css"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>stella-emulator { <span class="kw">width</span><span class="ch">:</span> <span class="dv">100</span><span class="dt">%</span><span class="op">;</span> <span class="kw">max-width</span><span class="ch">:</span> <span class="dv">800</span><span class="dt">px</span><span class="op">;</span> }</span></code></pre></div>
-<p><strong>Accent color</strong> (focus ring / hover):</p>
 <div class="sourceCode" id="cb13"><pre
-class="sourceCode css"><code class="sourceCode css"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>stella-emulator { <span class="va">--stella-accent</span><span class="ch">:</span> <span class="cn">#38bdf8</span><span class="op">;</span> }</span></code></pre></div>
+class="sourceCode css"><code class="sourceCode css"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>stella-emulator { <span class="kw">width</span><span class="ch">:</span> <span class="dv">100</span><span class="dt">%</span><span class="op">;</span> <span class="kw">max-width</span><span class="ch">:</span> <span class="dv">800</span><span class="dt">px</span><span class="op">;</span> }</span></code></pre></div>
+<p><strong>Accent color</strong> (focus ring / hover):</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode css"><code class="sourceCode css"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>stella-emulator { <span class="va">--stella-accent</span><span class="ch">:</span> <span class="cn">#38bdf8</span><span class="op">;</span> }</span></code></pre></div>
 <p><strong>CSS Shadow Parts</strong> — style internals from outside the
 shadow DOM:</p>
 <table>
@@ -714,13 +758,13 @@ shadow DOM:</p>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode css"><code class="sourceCode css"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>stella-emulator<span class="in">::part(</span><span class="st">screen</span><span class="in">)</span>   { <span class="kw">border-radius</span><span class="ch">:</span> <span class="dv">0</span><span class="op">;</span> }</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>stella-emulator<span class="in">::part(</span><span class="st">controls</span><span class="in">)</span> { <span class="kw">background</span><span class="ch">:</span> <span class="cn">#111</span><span class="op">;</span> }</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode css"><code class="sourceCode css"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>stella-emulator<span class="in">::part(</span><span class="st">screen</span><span class="in">)</span>   { <span class="kw">border-radius</span><span class="ch">:</span> <span class="dv">0</span><span class="op">;</span> }</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>stella-emulator<span class="in">::part(</span><span class="st">controls</span><span class="in">)</span> { <span class="kw">background</span><span class="ch">:</span> <span class="cn">#111</span><span class="op">;</span> }</span></code></pre></div>
 <p><strong>Fullscreen</strong> — the toolbar's ⛶ button requests
 fullscreen on the screen area; you can also do it programmatically:</p>
-<div class="sourceCode" id="cb15"><pre
-class="sourceCode js"><code class="sourceCode javascript"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="at">shadowRoot</span><span class="op">.</span><span class="fu">querySelector</span>(<span class="st">&#39;[part=screen]&#39;</span>)<span class="op">.</span><span class="fu">requestFullscreen</span>()<span class="op">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="at">shadowRoot</span><span class="op">.</span><span class="fu">querySelector</span>(<span class="st">&#39;[part=screen]&#39;</span>)<span class="op">.</span><span class="fu">requestFullscreen</span>()<span class="op">;</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -747,9 +791,9 @@ class="sourceCode js"><code class="sourceCode javascript"><span id="cb15-1"><a h
 <p>Each <code>&lt;stella-emulator&gt;</code> is fully independent — its
 own canvas, audio, and WebAssembly instance. Because keyboard input is
 tied to focus, only the emulator you've clicked responds to keys:</p>
-<div class="sourceCode" id="cb16"><pre
-class="sourceCode html"><code class="sourceCode html"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">stella-emulator</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;games/a.bin&quot;</span><span class="ot"> width</span><span class="op">=</span><span class="st">&quot;320px&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">stella-emulator</span><span class="dt">&gt;</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">stella-emulator</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;games/b.bin&quot;</span><span class="ot"> width</span><span class="op">=</span><span class="st">&quot;320px&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">stella-emulator</span><span class="dt">&gt;</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode html"><code class="sourceCode html"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">stella-emulator</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;games/a.bin&quot;</span><span class="ot"> width</span><span class="op">=</span><span class="st">&quot;320px&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">stella-emulator</span><span class="dt">&gt;</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">stella-emulator</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;games/b.bin&quot;</span><span class="ot"> width</span><span class="op">=</span><span class="st">&quot;320px&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">stella-emulator</span><span class="dt">&gt;</span></span></code></pre></div>
 <p>(Each instance loads its own ~1 MB-gzipped core, so use a handful,
 not hundreds.)</p>
 <hr />
@@ -764,24 +808,24 @@ start muted with the <code>muted</code> attribute.</p>
 <h2 id="using-it-from-a-framework">Using it from a framework</h2>
 <p>It's a standard custom element, so it works anywhere HTML does.</p>
 <p><strong>Plain JS / any static site</strong></p>
-<div class="sourceCode" id="cb17"><pre
-class="sourceCode html"><code class="sourceCode html"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="ot"> type=</span><span class="st">&quot;module&quot;</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;/stella/stella-element.js&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">stella-emulator</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;/roms/game.bin&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">stella-emulator</span><span class="dt">&gt;</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode html"><code class="sourceCode html"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="ot"> type=</span><span class="st">&quot;module&quot;</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;/stella/stella-element.js&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">stella-emulator</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;/roms/game.bin&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">stella-emulator</span><span class="dt">&gt;</span></span></code></pre></div>
 <p><strong>React</strong> (attributes are strings; listen for events
 with a ref)</p>
-<div class="sourceCode" id="cb18"><pre
-class="sourceCode jsx"><code class="sourceCode javascriptreact"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> <span class="st">&#39;/stella/stella-element.js&#39;</span><span class="op">;</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">Game</span>({ src }) {</span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> ref <span class="op">=</span> React<span class="op">.</span><span class="fu">useRef</span>(<span class="kw">null</span>)<span class="op">;</span></span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  React<span class="op">.</span><span class="fu">useEffect</span>(() <span class="kw">=&gt;</span> {</span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> el <span class="op">=</span> ref<span class="op">.</span><span class="at">current</span><span class="op">;</span></span>
-<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> onLoad <span class="op">=</span> (e) <span class="kw">=&gt;</span> <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="st">&#39;loaded&#39;</span><span class="op">,</span> e<span class="op">.</span><span class="at">detail</span><span class="op">.</span><span class="at">name</span>)<span class="op">;</span></span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-load&#39;</span><span class="op">,</span> onLoad)<span class="op">;</span></span>
-<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> () <span class="kw">=&gt;</span> el<span class="op">.</span><span class="fu">removeEventListener</span>(<span class="st">&#39;stella-load&#39;</span><span class="op">,</span> onLoad)<span class="op">;</span></span>
-<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span> [])<span class="op">;</span></span>
-<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return </span><span class="fu">&lt;stella-emulator</span> <span class="ot">ref</span><span class="op">=</span><span class="va">{</span>ref<span class="va">}</span> <span class="ot">src</span><span class="op">=</span><span class="va">{</span>src<span class="va">}</span> <span class="ot">controls</span> <span class="fu">/&gt;</span><span class="op">;</span></span>
-<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode jsx"><code class="sourceCode javascriptreact"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> <span class="st">&#39;/stella/stella-element.js&#39;</span><span class="op">;</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">Game</span>({ src }) {</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> ref <span class="op">=</span> React<span class="op">.</span><span class="fu">useRef</span>(<span class="kw">null</span>)<span class="op">;</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  React<span class="op">.</span><span class="fu">useEffect</span>(() <span class="kw">=&gt;</span> {</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> el <span class="op">=</span> ref<span class="op">.</span><span class="at">current</span><span class="op">;</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> onLoad <span class="op">=</span> (e) <span class="kw">=&gt;</span> <span class="bu">console</span><span class="op">.</span><span class="fu">log</span>(<span class="st">&#39;loaded&#39;</span><span class="op">,</span> e<span class="op">.</span><span class="at">detail</span><span class="op">.</span><span class="at">name</span>)<span class="op">;</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>    el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-load&#39;</span><span class="op">,</span> onLoad)<span class="op">;</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> () <span class="kw">=&gt;</span> el<span class="op">.</span><span class="fu">removeEventListener</span>(<span class="st">&#39;stella-load&#39;</span><span class="op">,</span> onLoad)<span class="op">;</span></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span> [])<span class="op">;</span></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return </span><span class="fu">&lt;stella-emulator</span> <span class="ot">ref</span><span class="op">=</span><span class="va">{</span>ref<span class="va">}</span> <span class="ot">src</span><span class="op">=</span><span class="va">{</span>src<span class="va">}</span> <span class="ot">controls</span> <span class="fu">/&gt;</span><span class="op">;</span></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
 <p><strong>Vue</strong></p>
 <pre class="vue"><code>&lt;script setup&gt;
 import &#39;/stella/stella-element.js&#39;;
@@ -860,35 +904,40 @@ Crop…</strong> panel has live sliders.</td>
 </table>
 <hr />
 <h2 id="api-cheat-sheet">API cheat-sheet</h2>
-<div class="sourceCode" id="cb20"><pre
-class="sourceCode html"><code class="sourceCode html"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="ot"> type=</span><span class="st">&quot;module&quot;</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;stella-element.js&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">stella-emulator</span><span class="ot"> id</span><span class="op">=</span><span class="st">&quot;vcs&quot;</span><span class="ot"> controls width</span><span class="op">=</span><span class="st">&quot;480px&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">stella-emulator</span><span class="dt">&gt;</span></span></code></pre></div>
 <div class="sourceCode" id="cb21"><pre
-class="sourceCode js"><code class="sourceCode javascript"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> el <span class="op">=</span> <span class="bu">document</span><span class="op">.</span><span class="fu">getElementById</span>(<span class="st">&#39;vcs&#39;</span>)<span class="op">;</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Lifecycle</span></span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-ready&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> {})<span class="op">;</span></span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-load&#39;</span><span class="op">,</span>  (e) <span class="kw">=&gt;</span> {})<span class="op">;</span>   <span class="co">// e.detail = { name, paddles }</span></span>
-<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-error&#39;</span><span class="op">,</span> (e) <span class="kw">=&gt;</span> {})<span class="op">;</span>   <span class="co">// e.detail = { message, name }</span></span>
-<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="co">// Load</span></span>
-<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="cf">await</span> el<span class="op">.</span><span class="fu">loadURL</span>(<span class="st">&#39;games/game.bin&#39;</span>)<span class="op">;</span>               <span class="co">// or set the src attribute</span></span>
-<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="cf">await</span> el<span class="op">.</span><span class="fu">loadROM</span>(uint8arrayOrArrayBuffer<span class="op">,</span> <span class="st">&#39;name&#39;</span>)<span class="op">;</span></span>
-<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a><span class="co">// Transport</span></span>
-<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">play</span>()<span class="op">;</span> el<span class="op">.</span><span class="fu">pause</span>()<span class="op">;</span></span>
-<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">gameReset</span>()<span class="op">;</span>    <span class="co">// start most games (Reset switch)</span></span>
-<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">select</span>()<span class="op">;</span>       <span class="co">// Select switch</span></span>
-<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">powerCycle</span>()<span class="op">;</span>   <span class="co">// cold reset</span></span>
-<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a><span class="co">// Controllers (optional override; resets the game)</span></span>
-<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">forceControllers</span>(<span class="st">&#39;PADDLES&#39;</span><span class="op">,</span> <span class="st">&#39;PADDLES&#39;</span>)<span class="op">;</span></span>
-<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a><span class="co">// Advanced</span></span>
-<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="at">stella</span><span class="op">;</span>         <span class="co">// underlying driver (running, loaded, usesPaddles, module, api…)</span></span></code></pre></div>
+class="sourceCode html"><code class="sourceCode html"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="ot"> type=</span><span class="st">&quot;module&quot;</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;stella-element.js&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">stella-emulator</span><span class="ot"> id</span><span class="op">=</span><span class="st">&quot;vcs&quot;</span><span class="ot"> controls width</span><span class="op">=</span><span class="st">&quot;480px&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">stella-emulator</span><span class="dt">&gt;</span></span></code></pre></div>
 <div class="sourceCode" id="cb22"><pre
-class="sourceCode css"><code class="sourceCode css"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>stella-emulator        { <span class="va">--stella-width</span><span class="ch">:</span> <span class="dv">480</span><span class="dt">px</span><span class="op">;</span> <span class="va">--stella-accent</span><span class="ch">:</span> <span class="cn">#38bdf8</span><span class="op">;</span> }</span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>stella-emulator<span class="in">::part(</span><span class="st">screen</span><span class="in">)</span>   { <span class="kw">border-radius</span><span class="ch">:</span> <span class="dv">12</span><span class="dt">px</span><span class="op">;</span> }</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>stella-emulator<span class="in">::part(</span><span class="st">controls</span><span class="in">)</span> { <span class="kw">background</span><span class="ch">:</span> <span class="cn">#111</span><span class="op">;</span> }</span></code></pre></div>
+class="sourceCode js"><code class="sourceCode javascript"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> el <span class="op">=</span> <span class="bu">document</span><span class="op">.</span><span class="fu">getElementById</span>(<span class="st">&#39;vcs&#39;</span>)<span class="op">;</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Lifecycle</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-ready&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> {})<span class="op">;</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-load&#39;</span><span class="op">,</span>  (e) <span class="kw">=&gt;</span> {})<span class="op">;</span>   <span class="co">// e.detail = { name, paddles }</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">&#39;stella-error&#39;</span><span class="op">,</span> (e) <span class="kw">=&gt;</span> {})<span class="op">;</span>   <span class="co">// e.detail = { message, name }</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co">// Load</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="cf">await</span> el<span class="op">.</span><span class="fu">loadURL</span>(<span class="st">&#39;games/game.bin&#39;</span>)<span class="op">;</span>               <span class="co">// or set the src attribute</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a><span class="cf">await</span> el<span class="op">.</span><span class="fu">loadROM</span>(uint8arrayOrArrayBuffer<span class="op">,</span> <span class="st">&#39;name&#39;</span>)<span class="op">;</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a><span class="co">// Transport</span></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">play</span>()<span class="op">;</span> el<span class="op">.</span><span class="fu">pause</span>()<span class="op">;</span></span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">gameReset</span>()<span class="op">;</span>    <span class="co">// start most games (Reset switch)</span></span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">select</span>()<span class="op">;</span>       <span class="co">// Select switch</span></span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">powerCycle</span>()<span class="op">;</span>   <span class="co">// cold reset</span></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a><span class="co">// Controllers (optional override; resets the game)</span></span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">forceControllers</span>(<span class="st">&#39;PADDLES&#39;</span><span class="op">,</span> <span class="st">&#39;PADDLES&#39;</span>)<span class="op">;</span></span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a><span class="co">// Crop overscan (fill the frame); el.romMD5 is a per-cartridge key</span></span>
+<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="fu">setCrop</span>({ <span class="dt">left</span><span class="op">:</span> <span class="dv">8</span><span class="op">,</span> <span class="dt">right</span><span class="op">:</span> <span class="dv">8</span> })<span class="op">;</span>   <span class="co">// partial rect, or setCrop(true) / resetCrop()</span></span>
+<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="at">crop</span><span class="op">;</span>           <span class="co">// -&gt; {left,right,top,bottom}</span></span>
+<span id="cb22-24"><a href="#cb22-24" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="at">romMD5</span><span class="op">;</span>         <span class="co">// -&gt; stable per-ROM id</span></span>
+<span id="cb22-25"><a href="#cb22-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-26"><a href="#cb22-26" aria-hidden="true" tabindex="-1"></a><span class="co">// Advanced</span></span>
+<span id="cb22-27"><a href="#cb22-27" aria-hidden="true" tabindex="-1"></a>el<span class="op">.</span><span class="at">stella</span><span class="op">;</span>         <span class="co">// underlying driver (running, loaded, usesPaddles, module, api…)</span></span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode css"><code class="sourceCode css"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>stella-emulator        { <span class="va">--stella-width</span><span class="ch">:</span> <span class="dv">480</span><span class="dt">px</span><span class="op">;</span> <span class="va">--stella-accent</span><span class="ch">:</span> <span class="cn">#38bdf8</span><span class="op">;</span> }</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>stella-emulator<span class="in">::part(</span><span class="st">screen</span><span class="in">)</span>   { <span class="kw">border-radius</span><span class="ch">:</span> <span class="dv">12</span><span class="dt">px</span><span class="op">;</span> }</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>stella-emulator<span class="in">::part(</span><span class="st">controls</span><span class="in">)</span> { <span class="kw">background</span><span class="ch">:</span> <span class="cn">#111</span><span class="op">;</span> }</span></code></pre></div>
 </body>
 </html>

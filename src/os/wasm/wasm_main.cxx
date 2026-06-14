@@ -35,6 +35,7 @@
 //
 
 #include <vector>
+#include <string>
 #include <cstring>
 
 #include <emscripten.h>
@@ -43,6 +44,7 @@
 #include "StellaLIBRETRO.hxx"
 #include "OSystem.hxx"
 #include "Console.hxx"
+#include "Props.hxx"
 #include "Control.hxx"
 #include "Settings.hxx"
 #include "FSNode.hxx"
@@ -328,6 +330,18 @@ void stella_set_crop(int left, int right, int top, int bottom) {
 }
 
 // --- Controller info ----------------------------------------------------
+// The loaded cartridge's MD5 (32 hex chars), or "" if none.  A stable per-ROM
+// identity the front end can key persistent settings (e.g. crop) on.
+EMSCRIPTEN_KEEPALIVE
+const char* stella_rom_md5()
+{
+  static std::string md5;
+  md5 = romLoaded
+      ? string{stella.osystem().console().properties().get(PropType::Cart_MD5)}
+      : string{};
+  return md5.c_str();
+}
+
 // Whether either port has a paddle controller, so the front end knows to
 // drive the paddle from pointer (trackpad/mouse) motion instead of the
 // keyboard.  1 = paddles present.

@@ -4059,6 +4059,7 @@ var _stella_load_rom,
   _stella_set_filter,
   _stella_set_phosphor,
   _stella_set_crop,
+  _stella_rom_md5,
   _stella_uses_paddles,
   _stella_force_controllers,
   _stella_debug_pin,
@@ -4102,6 +4103,7 @@ function assignWasmExports(wasmExports) {
   _stella_set_filter = Module['_stella_set_filter'] = wasmExports['stella_set_filter'];
   _stella_set_phosphor = Module['_stella_set_phosphor'] = wasmExports['stella_set_phosphor'];
   _stella_set_crop = Module['_stella_set_crop'] = wasmExports['stella_set_crop'];
+  _stella_rom_md5 = Module['_stella_rom_md5'] = wasmExports['stella_rom_md5'];
   _stella_uses_paddles = Module['_stella_uses_paddles'] = wasmExports['stella_uses_paddles'];
   _stella_force_controllers = Module['_stella_force_controllers'] = wasmExports['stella_force_controllers'];
   _stella_debug_pin = Module['_stella_debug_pin'] = wasmExports['stella_debug_pin'];

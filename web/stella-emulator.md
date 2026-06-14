@@ -155,6 +155,8 @@ Boolean attributes follow the HTML convention — *presence* means on:
 
 | Property | Type | Description |
 |---|---|---|
+| `el.crop` | `{left,right,top,bottom}` | The current overscan crop in source-frame pixels (read-only snapshot). Set it with `setCrop()`. |
+| `el.romMD5` | `string` | The loaded cartridge's MD5 — a stable per-ROM id (e.g. to persist per-game settings). `""` until a ROM is loaded. |
 | `el.stella` | `Stella` | The underlying driver instance (advanced use). Exposes `running`, `loaded`, `usesPaddles`, `audioCtx`, `module`, `api`, etc. Available after the [`stella-ready`](#events) event. |
 
 For most uses you won't need `el.stella`; the element's own methods cover the
@@ -177,6 +179,8 @@ internally wait for the core to finish initialising.
 | `gameReset()` | — | Tap the console **Reset** switch — **this is how most games are started**. |
 | `powerCycle()` | — | Cold-reset the machine (like flicking the power switch). |
 | `reset()` | — | Alias for `powerCycle()`. |
+| `setCrop(v)` | — | Set the overscan crop. Pass a partial `{left,right,top,bottom}` (pixels), or a boolean (`true` = the 8px-left preset, `false` = none). |
+| `resetCrop()` | — | Remove all cropping (show the full signal). |
 | `forceControllers(left, right)` | — | Override the auto-detected controllers and rebuild the console (resets the game). Pass Stella controller names, e.g. `'JOYSTICK'`, `'PADDLES'`, `'DRIVING'`, `'KEYBOARD'`, `'GENESIS'`, `'BOOSTERGRIP'`. Empty string keeps auto-detection for that port. |
 
 > **Select vs. Reset vs. Power.** The 2600 console had two switches —
@@ -191,6 +195,28 @@ el.addEventListener('stella-ready', async () => {
   el.gameReset();          // start the match
 });
 ```
+
+### Adjusting and remembering the crop
+
+The crop is fully scriptable, and `romMD5` gives you a stable key for persisting
+a crop per cartridge:
+
+```js
+el.addEventListener('stella-load', () => {
+  // restore this game's saved crop, or fall back to a default
+  const saved = JSON.parse(localStorage.getItem('crop:' + el.romMD5) || 'null');
+  el.setCrop(saved || { left: 8 });          // Kaboom!? try { left: 8, right: 8 }
+});
+
+// later, after the user tweaks it:
+function rememberCrop() {
+  localStorage.setItem('crop:' + el.romMD5, JSON.stringify(el.crop));
+}
+el.resetCrop();                              // or clear it entirely
+```
+
+(The full-page app, `index.html`, already does exactly this — its **⚙ Crop…**
+panel remembers a crop per cartridge plus a global default, both resettable.)
 
 ---
 
@@ -410,6 +436,11 @@ el.powerCycle();   // cold reset
 
 // Controllers (optional override; resets the game)
 el.forceControllers('PADDLES', 'PADDLES');
+
+// Crop overscan (fill the frame); el.romMD5 is a per-cartridge key
+el.setCrop({ left: 8, right: 8 });   // partial rect, or setCrop(true) / resetCrop()
+el.crop;           // -> {left,right,top,bottom}
+el.romMD5;         // -> stable per-ROM id
 
 // Advanced
 el.stella;         // underlying driver (running, loaded, usesPaddles, module, api…)

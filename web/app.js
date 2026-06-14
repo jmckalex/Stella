@@ -107,6 +107,7 @@ export class Stella {
       setInput:         wrap('stella_set_input', null, ['number', 'number']),
       setPaddle:        wrap('stella_set_paddle', null, ['number', 'number']),
       usesPaddles:      wrap('stella_uses_paddles', 'number', []),
+      romMd5:           wrap('stella_rom_md5', 'string', []),
       forceControllers: wrap('stella_force_controllers', null, ['string', 'string']),
       setConsoleFormat: wrap('stella_set_console_format', null, ['number']),
       setStereo:        wrap('stella_set_stereo', null, ['number']),
@@ -152,6 +153,9 @@ export class Stella {
   }
 
   get usesPaddles() { return this.paddleMode; }
+
+  // The loaded cartridge's MD5 (stable per-ROM id, e.g. for persisting settings).
+  get romMD5() { return this.api ? this.api.romMd5() : ''; }
 
   // ---- Run loop ----------------------------------------------------------
 

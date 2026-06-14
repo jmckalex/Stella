@@ -200,6 +200,19 @@ class StellaEmulator extends HTMLElement {
   reset() { this.powerCycle(); }                 // back-compat
   forceControllers(l, r) { this.stella?.forceControllers(l, r); }
 
+  // ---- crop (overscan) API ----------------------------------------------
+  // Current crop as {left,right,top,bottom} (source-frame pixels).
+  get crop() { return { ...(this.stella?.cropRect ?? { left: 0, right: 0, top: 0, bottom: 0 }) }; }
+  // Set the crop: pass a partial {left,right,top,bottom}, or a boolean
+  // (true = the classic 8px-left preset, false = none).
+  setCrop(v) {
+    if (typeof v === 'boolean') this.stella?.setCrop(v);
+    else this.stella?.setCropRect(v || {});
+  }
+  resetCrop() { this.stella?.setCropRect({ left: 0, right: 0, top: 0, bottom: 0 }); }
+  // The loaded cartridge's MD5 (stable per-ROM id).
+  get romMD5() { return this.stella?.romMD5 ?? ''; }
+
   // ---- internals ---------------------------------------------------------
   _afterLoad(ok, name) {
     if (!ok) {

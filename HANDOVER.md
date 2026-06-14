@@ -152,8 +152,11 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
   trims each side independently (source-frame px); `convertFrame()` offsets by
   l/t and shrinks by l+r / t+b; `stella_aspect()` derives the ratio from the
   cropped vs full dimensions. The full-page app has a **⚙ Crop…** settings panel
-  (4 live sliders, persisted to `localStorage`); the component takes `crop`
-  (8px-left preset) and per-side `crop-left/right/top/bottom` attributes.
+  (4 live sliders) that remembers a crop **per cartridge** (keyed by the ROM's
+  MD5 from `stella_rom_md5()`) plus a resettable global default, in
+  `localStorage`. The component exposes a programmatic API — `el.setCrop(rect|
+  bool)`, `el.resetCrop()`, `el.crop`, `el.romMD5` — and `crop` /
+  `crop-left/right/top/bottom` attributes.
 - **Template-literal gotcha.** The element's big `TEMPLATE` is a JS template
   literal — never put backticks in comments inside it (silently closes the
   literal; `node --check` tolerates it, browsers throw).
@@ -225,9 +228,9 @@ Exported `stella_*` functions (see `EXPORTED_FUNCTIONS` in `build.sh`):
 `load_rom`, `run_frame`, `reset`, `video_ready`, `frame_buffer`,
 `frame_width`/`frame_height`, `aspect`, `fps`, `is_ntsc`, `audio_buffer`,
 `audio_samples`, `sample_rate`, `set_input`, `set_paddle`, `set_console_format`,
-`set_stereo`, `set_filter`, `set_phosphor`, `set_crop`, `uses_paddles`,
-`force_controllers`, and debug read-backs `debug_pin` / `debug_paddle` /
-`debug_swchb`.
+`set_stereo`, `set_filter`, `set_phosphor`, `set_crop` (l,r,t,b), `uses_paddles`,
+`rom_md5`, `force_controllers`, and debug read-backs `debug_pin` /
+`debug_paddle` / `debug_swchb`.
 
 Input action codes (the JS↔C contract) live in `StellaInputAction`
 (`wasm_main.cxx`) mirrored by `Input` in `web/app.js`.

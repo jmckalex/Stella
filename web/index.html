@@ -120,6 +120,7 @@
     border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;
   }
   .crop-actions button:hover { border-color: var(--accent); }
+  .crop-note { margin-top: 8px; font-size: 12px; color: var(--muted); }
   @media (max-width: 520px) { .crop-grid { grid-template-columns: 1fr; } }
   .legend {
     width: min(92vw, 760px);
@@ -186,9 +187,10 @@
       <label>Bottom<input type="range" id="cropB" min="0" max="48" value="0"><output id="cropBv">0</output></label>
     </div>
     <div class="crop-actions">
-      <button id="cropReset" type="button">Reset (no crop)</button>
-      <button id="cropTv2" type="button">TV default</button>
+      <button id="cropReset" type="button" title="Forget this game's crop and use the default">Reset this game</button>
+      <button id="cropTv2" type="button" title="Make the current crop the default for all games">Set as default</button>
     </div>
+    <div class="crop-note">Adjustments are remembered per cartridge.</div>
   </div>
 
   <div id="status">Initialising…</div>
@@ -251,37 +253,52 @@
   stella.bindKeyboard(window);   // page-wide keyboard (joystick)
   stella.bindPointer(canvas);    // pointer over the screen (paddles)
 
-  // ---- Crop settings (persisted) ----------------------------------------
-  const CROP_KEY = 'stella.crop';
-  const TV_DEFAULT = { left: 8, right: 0, top: 0, bottom: 0 };
+  // ---- Crop settings ----------------------------------------------------
+  // Persistence model: a GLOBAL default plus an optional PER-CARTRIDGE override
+  // keyed by the ROM's MD5. Adjusting the sliders saves the override for the
+  // current game; "Reset" clears it (back to the global default); "Set as
+  // default" makes the current settings the global default.
+  const GLOBAL_KEY = 'stella.crop.global';
+  const FACTORY = { left: 8, right: 0, top: 0, bottom: 0 };   // first-run default
+  const romKey = (md5) => 'stella.crop.rom.' + md5;
+  let currentMd5 = '';
+  const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const loadGlobal = () => readJSON(GLOBAL_KEY) || FACTORY;
+
   const cropInputs = { left: document.getElementById('cropL'), right: document.getElementById('cropR'),
                        top: document.getElementById('cropT'), bottom: document.getElementById('cropB') };
   const cropOut = { left: document.getElementById('cropLv'), right: document.getElementById('cropRv'),
                     top: document.getElementById('cropTv'), bottom: document.getElementById('cropBv') };
 
-  function readCrop() {
-    return { left: +cropInputs.left.value, right: +cropInputs.right.value,
-             top: +cropInputs.top.value, bottom: +cropInputs.bottom.value };
-  }
-  function applyCrop(save = true) {
+  const readCrop = () => ({ left: +cropInputs.left.value, right: +cropInputs.right.value,
+                            top: +cropInputs.top.value, bottom: +cropInputs.bottom.value });
+  // Apply the slider values to the emulator; optionally remember them for this ROM.
+  function applyCrop(persist = true) {
     const r = readCrop();
     for (const k of ['left','right','top','bottom']) cropOut[k].value = r[k];
     stella.setCropRect(r);
-    if (save) localStorage.setItem(CROP_KEY, JSON.stringify(r));
+    if (persist && currentMd5) localStorage.setItem(romKey(currentMd5), JSON.stringify(r));
   }
+  // Set the sliders (and emulator) from a rect, without saving.
   function setCropUI(r) {
     for (const k of ['left','right','top','bottom']) cropInputs[k].value = r[k] ?? 0;
     applyCrop(false);
   }
-  // Load saved crop (or the TV default the first time).
-  let savedCrop = TV_DEFAULT;
-  try { const s = JSON.parse(localStorage.getItem(CROP_KEY)); if (s) savedCrop = s; } catch {}
-  setCropUI(savedCrop);
+  // Restore the crop for the current cartridge (its override, else the global default).
+  function restoreCropForRom() {
+    setCropUI(readJSON(romKey(currentMd5)) || loadGlobal());
+  }
 
-  for (const inp of Object.values(cropInputs)) inp.addEventListener('input', () => applyCrop());
-  document.getElementById('cropReset').addEventListener('click', () => setCropUIAndSave({ left:0, right:0, top:0, bottom:0 }));
-  document.getElementById('cropTv2').addEventListener('click', () => setCropUIAndSave(TV_DEFAULT));
-  function setCropUIAndSave(r) { setCropUI(r); localStorage.setItem(CROP_KEY, JSON.stringify(r)); }
+  setCropUI(loadGlobal());   // sensible default before any ROM is loaded
+
+  for (const inp of Object.values(cropInputs)) inp.addEventListener('input', () => applyCrop(true));
+  document.getElementById('cropReset').addEventListener('click', () => {
+    if (currentMd5) localStorage.removeItem(romKey(currentMd5));  // drop this game's override
+    setCropUI(loadGlobal());
+  });
+  document.getElementById('cropTv2').addEventListener('click', () => {
+    localStorage.setItem(GLOBAL_KEY, JSON.stringify(readCrop()));  // current → global default
+  });
 
   function afterLoad(ok) {
     if (!ok) return;
@@ -289,6 +306,8 @@
       powerBtn.disabled = cropBtn.disabled = fsBtn.disabled = false;
     pauseBtn.textContent = '⏸ Pause';
     drophint.style.display = 'none';
+    currentMd5 = stella.romMD5 || '';
+    restoreCropForRom();        // per-cartridge memory
   }
 
   async function loadFromFile(file) {
