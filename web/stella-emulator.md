@@ -146,6 +146,7 @@ the first `.a26`/`.bin`/`.rom` entry is used.
 | `crop-left` / `crop-right` / `crop-top` / `crop-bottom` | number (px) | 0 | Fine-grained per-side overscan crop in source-frame pixels. Each cartridge frames its picture differently (e.g. Kaboom! has an 8px border on *both* sides), so set these to make a specific game fill the frame. |
 | `touch` | `auto` \| `on` \| `off` | `auto` | On-screen touch controls below the screen, for phones/tablets. `auto` shows them only on touch (coarse-pointer) devices. They auto-switch between an 8-way D-pad + fire (joysticks) and an iPod-style circular spin wheel + fire (paddles). The movement control is on the **right** (Fire on the left) by default. |
 | `lefty` | boolean | off | Put the movement control on the **left** (Fire on the right) for left-handed players. |
+| `dpad-sensitivity` | number 0–1 | `0.7` | On-screen D-pad responsiveness — higher = smaller dead-zone, so a direction registers with less thumb travel. |
 | `width` | CSS length | `100%` | Width of the element (e.g. `width="480px"`). Height follows the game's aspect ratio. Equivalent to setting the `--stella-width` CSS variable. |
 
 Boolean attributes follow the HTML convention — *presence* means on:
@@ -183,6 +184,8 @@ internally wait for the core to finish initialising.
 | `reset()` | — | Alias for `powerCycle()`. |
 | `setCrop(v)` | — | Set the overscan crop. Pass a partial `{left,right,top,bottom}` (pixels), or a boolean (`true` = the 8px-left preset, `false` = none). |
 | `resetCrop()` | — | Remove all cropping (show the full signal). |
+| `setDpadSensitivity(s)` | — | On-screen D-pad responsiveness, `0`–`1` (higher registers sooner). |
+| `setLefty(on)` | — | Put the on-screen movement control on the left (`true`) or right (`false`). |
 | `forceControllers(left, right)` | — | Override the auto-detected controllers and rebuild the console (resets the game). Pass Stella controller names, e.g. `'JOYSTICK'`, `'PADDLES'`, `'DRIVING'`, `'KEYBOARD'`, `'GENESIS'`, `'BOOSTERGRIP'`. Empty string keeps auto-detection for that port. |
 
 > **Select vs. Reset vs. Power.** The 2600 console had two switches —

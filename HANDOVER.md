@@ -187,9 +187,11 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
   (joysticks) / iPod-style circular spin-wheel+fire (paddles), auto-shown on
   touch devices and in both the app and the component (`touch` attribute). The
   movement control is on the right by default (Fire left); `setLefty(true)` /
-  the `lefty` attribute flips it. The wheel is relative angular (≈0.75 turn =
-  full dial, `PADDLE_SENS`); only paddle 0 is mapped. No on-screen Select/Reset
-  (use the toolbar) and no 2nd-fire/booster button yet.
+  the `lefty` attribute flips it. D-pad dead-zone is tunable via
+  `dpad-sensitivity` (0–1, default 0.7) / `setDpadSensitivity()`. The wheel is
+  relative angular (≈0.75 turn = full dial, `PADDLE_SENS`); only paddle 0 is
+  mapped. No on-screen Select/Reset (use the toolbar) and no 2nd-fire/booster
+  button yet.
 
 ---
 

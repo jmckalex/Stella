@@ -137,6 +137,8 @@ class StellaEmulator extends HTMLElement {
     const t = this.getAttribute('touch');
     this._touch.setVisible(t === 'on' ? true : t === 'off' ? false : 'auto');
     if (this.hasAttribute('lefty')) this._touch.setLefty(true);   // movement control on the left
+    if (this.hasAttribute('dpad-sensitivity'))
+      this._touch.setDpadSensitivity(parseFloat(this.getAttribute('dpad-sensitivity')));
 
     this._wireUI();
 
@@ -221,6 +223,10 @@ class StellaEmulator extends HTMLElement {
   resetCrop() { this.stella?.setCropRect({ left: 0, right: 0, top: 0, bottom: 0 }); }
   // The loaded cartridge's MD5 (stable per-ROM id).
   get romMD5() { return this.stella?.romMD5 ?? ''; }
+
+  // On-screen D-pad responsiveness: 0..1 (higher = registers sooner).
+  setDpadSensitivity(s) { this._touch?.setDpadSensitivity(s); }
+  setLefty(on) { this._touch?.setLefty(on); }
 
   // ---- internals ---------------------------------------------------------
   _afterLoad(ok, name) {

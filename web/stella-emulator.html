@@ -482,6 +482,13 @@ on the <strong>right</strong> (Fire on the left) by default.</td>
 right) for left-handed players.</td>
 </tr>
 <tr>
+<td><code>dpad-sensitivity</code></td>
+<td>number 0–1</td>
+<td><code>0.7</code></td>
+<td>On-screen D-pad responsiveness — higher = smaller dead-zone, so a
+direction registers with less thumb travel.</td>
+</tr>
+<tr>
 <td><code>width</code></td>
 <td>CSS length</td>
 <td><code>100%</code></td>
@@ -599,6 +606,18 @@ none).</td>
 <td><code>resetCrop()</code></td>
 <td>—</td>
 <td>Remove all cropping (show the full signal).</td>
+</tr>
+<tr>
+<td><code>setDpadSensitivity(s)</code></td>
+<td>—</td>
+<td>On-screen D-pad responsiveness, <code>0</code>–<code>1</code>
+(higher registers sooner).</td>
+</tr>
+<tr>
+<td><code>setLefty(on)</code></td>
+<td>—</td>
+<td>Put the on-screen movement control on the left (<code>true</code>)
+or right (<code>false</code>).</td>
 </tr>
 <tr>
 <td><code>forceControllers(left, right)</code></td>

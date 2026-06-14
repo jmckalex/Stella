@@ -76,6 +76,7 @@ export class TouchControls {
     this.stella = stella;
     this.mode = 'joystick';
     this.paddleValue = 0;
+    this.dpadSensitivity = 0.7;   // 0..1; higher = smaller dead-zone (more responsive)
 
     this.el = document.createElement('div');
     this.el.className = 'stella-touch';
@@ -123,7 +124,8 @@ export class TouchControls {
     const r = this.pad.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const dx = e.clientX - cx, dy = e.clientY - cy;
-    const dead = r.width * 0.16, max = r.width / 2;
+    // Dead-zone shrinks as sensitivity rises (≈0.24·width at 0 → ≈0.04·width at 1).
+    const dead = r.width * ((1 - this.dpadSensitivity) * 0.20 + 0.04), max = r.width / 2;
     this.stella.input(Input.P0_UP, dy < -dead);
     this.stella.input(Input.P0_DOWN, dy > dead);
     this.stella.input(Input.P0_LEFT, dx < -dead);
@@ -200,6 +202,11 @@ export class TouchControls {
 
   // Put the movement control on the left (for left-handed players).
   setLefty(on) { this.el.classList.toggle('lefty', !!on); }
+
+  // D-pad responsiveness: 0..1 (higher = smaller dead-zone, registers sooner).
+  setDpadSensitivity(s) {
+    if (Number.isFinite(s)) this.dpadSensitivity = Math.max(0, Math.min(1, s));
+  }
 
   // v: true | false | 'auto' (auto = only on coarse-pointer / touch devices)
   setVisible(v) {
