@@ -136,6 +136,7 @@ class StellaEmulator extends HTMLElement {
     this._wrap.insertAdjacentElement('afterend', this._touch.el);
     const t = this.getAttribute('touch');
     this._touch.setVisible(t === 'on' ? true : t === 'off' ? false : 'auto');
+    if (this.hasAttribute('lefty')) this._touch.setLefty(true);   // movement control on the left
 
     this._wireUI();
 

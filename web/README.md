@@ -100,7 +100,8 @@ it works wherever you host the files):
 Attributes: `src`, `controls`, `bare` (screen only), `muted`, `crop` /
 `crop-left` / `crop-right` / `crop-top` / `crop-bottom` (trim overscan so games
 fill the frame "as seen on TV"; each cartridge differs), `touch` (on-screen
-controls for mobile: D-pad+fire or paddle wheel, auto by game), `width`.
+controls for mobile: D-pad+fire or circular paddle wheel, auto by game; movement
+on the right), `lefty` (movement on the left), `width`.
 Methods: `loadURL(url)`, `loadROM(bytes)`, `play()`, `pause()`, `select()`,
 `gameReset()`, `powerCycle()`, `forceControllers(left, right)`.
 Events: `stella-ready`, `stella-load`, `stella-error`.

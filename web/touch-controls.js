@@ -1,7 +1,10 @@
 // On-screen touch controls for the Stella WASM port, so games are playable on
 // phones/tablets. Auto-switches layout by controller type:
 //   • joystick games -> an 8-way thumb D-pad + a fire button
-//   • paddle games   -> a horizontal swipe "wheel" (spin to aim) + a fire button
+//   • paddle games   -> an iPod-style circular spin wheel + a fire button
+//
+// The movement control (D-pad / wheel) sits on the RIGHT by default (most
+// people are right-handed) with Fire on the left; `setLefty(true)` mirrors it.
 //
 // Self-contained: it builds its own DOM and a class-scoped <style>, so appending
 // `tc.el` works in light DOM (the full-page app) or a shadow root (the custom
@@ -11,6 +14,10 @@
 
 import { Input } from './app.js';
 
+// Paddle sensitivity: ~3/4 of a turn sweeps the full dial range (like a real
+// paddle's ~270°); spin further/faster to keep going. Tune here.
+const PADDLE_SENS = 65535 / (1.5 * Math.PI);
+
 const STYLE = `
 .stella-touch {
   width: 100%; max-width: 760px; margin: 10px auto 0; box-sizing: border-box;
@@ -18,14 +25,14 @@ const STYLE = `
   padding: 8px 4px; touch-action: none; user-select: none; -webkit-user-select: none;
 }
 .stella-touch[hidden] { display: none; }
+.stella-touch.lefty { flex-direction: row-reverse; }   /* movement control -> left */
+
+/* 8-way D-pad */
 .st-pad {
   position: relative; width: 132px; height: 132px; flex: 0 0 auto;
-  border-radius: 50%; background: #1e2129; border: 1px solid #333845;
-  touch-action: none;
+  border-radius: 50%; background: #1e2129; border: 1px solid #333845; touch-action: none;
 }
-.st-pad::before, .st-pad::after {
-  content: ""; position: absolute; background: #333845;
-}
+.st-pad::before, .st-pad::after { content: ""; position: absolute; background: #333845; }
 .st-pad::before { left: 50%; top: 12%; width: 2px; height: 76%; transform: translateX(-50%); }
 .st-pad::after  { top: 50%; left: 12%; height: 2px; width: 76%; transform: translateY(-50%); }
 .st-knob {
@@ -34,23 +41,30 @@ const STYLE = `
   background: #3a4150; border: 1px solid #4a5160; transition: background .1s;
 }
 .st-pad.active .st-knob { background: var(--stella-accent, #e8821e); }
+
+/* iPod-style circular spin wheel (paddle) */
 .st-wheel {
-  position: relative; flex: 1 1 auto; height: 64px; border-radius: 32px;
-  background: #1e2129; border: 1px solid #333845; overflow: hidden;
+  position: relative; width: 132px; height: 132px; flex: 0 0 auto;
+  border-radius: 50%; border: 1px solid #333845; touch-action: none;
+  background: radial-gradient(closest-side, #14161c 0 36%, #1e2129 37% 100%);
+}
+.st-wheel-knob {
+  position: absolute; left: 50%; top: 50%; width: 28px; height: 28px;
+  margin: -14px 0 0 -14px; border-radius: 50%;
+  background: #3a4150; border: 1px solid #4a5160; transition: background .1s;
+}
+.st-wheel.active .st-wheel-knob { background: var(--stella-accent, #e8821e); }
+.st-wheel-hub {
+  position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px;
+  border-radius: 50%; background: #14161c; border: 1px solid #2c3038;
   display: flex; align-items: center; justify-content: center;
-  color: #9aa0ad; font: 13px system-ui, sans-serif; touch-action: none;
+  color: #9aa0ad; font: 18px system-ui, sans-serif; pointer-events: none;
 }
-.st-wheel-marker {
-  position: absolute; top: 4px; bottom: 4px; width: 40px; margin-left: -20px;
-  border-radius: 20px; background: #3a4150; left: 50%;
-}
-.st-wheel.active .st-wheel-marker { background: var(--stella-accent, #e8821e); }
-.st-wheel span { position: relative; pointer-events: none; }
+
 .st-fire {
   flex: 0 0 auto; width: 92px; height: 92px; border-radius: 50%;
   background: #b3402a; border: 2px solid #d4593f; color: #fff;
-  font: 600 16px system-ui, sans-serif; letter-spacing: .5px;
-  touch-action: none; cursor: pointer;
+  font: 600 16px system-ui, sans-serif; letter-spacing: .5px; touch-action: none; cursor: pointer;
 }
 .st-fire.active { background: var(--stella-accent, #e8821e); border-color: var(--stella-accent, #e8821e); }
 `;
@@ -62,7 +76,6 @@ export class TouchControls {
     this.stella = stella;
     this.mode = 'joystick';
     this.paddleValue = 0;
-    this.visible = 'auto';
 
     this.el = document.createElement('div');
     this.el.className = 'stella-touch';
@@ -70,87 +83,40 @@ export class TouchControls {
     style.textContent = STYLE;
     this.el.appendChild(style);
 
+    // Fire is appended first so it sits on the LEFT and the movement control on
+    // the RIGHT (right-handed default); `.lefty` reverses the row.
     this._buildJoystick();
     this._buildPaddle();
     this.setMode('joystick');
     this.setVisible('auto');
   }
 
-  // ---- layout ------------------------------------------------------------
+  // ---- joystick: 8-way thumb D-pad ---------------------------------------
   _buildJoystick() {
+    this.joyFire = el('button', 'st-fire', 'FIRE');
     this.pad = el('div', 'st-pad');
     this.knob = el('div', 'st-knob');
     this.pad.appendChild(this.knob);
-    this.joyFire = el('button', 'st-fire', 'FIRE');
-    this.joyRow = [this.pad, this.joyFire];
+    this.joyRow = [this.joyFire, this.pad];
     for (const n of this.joyRow) this.el.appendChild(n);
 
     bindPress(this.joyFire, on => this._fire(on));
 
-    const onMove = (e) => this._padMove(e);
+    const move = (e) => this._padMove(e);
     this.pad.addEventListener('pointerdown', (e) => {
       this._padId = e.pointerId; try { this.pad.setPointerCapture(e.pointerId); } catch {}
-      this.pad.classList.add('active'); onMove(e); e.preventDefault();
+      this.pad.classList.add('active'); move(e); e.preventDefault();
     });
     this.pad.addEventListener('pointermove', (e) => {
-      if (e.pointerId === this._padId) { onMove(e); e.preventDefault(); }
+      if (e.pointerId === this._padId) { move(e); e.preventDefault(); }
     });
     const end = (e) => {
       if (e.pointerId !== this._padId) return;
-      this._padId = null; this.pad.classList.remove('active');
-      this.knob.style.transform = '';
-      for (const a of [Input.P0_UP, Input.P0_DOWN, Input.P0_LEFT, Input.P0_RIGHT])
-        this.stella.input(a, 0);
+      this._padId = null; this.pad.classList.remove('active'); this.knob.style.transform = '';
+      for (const a of [Input.P0_UP, Input.P0_DOWN, Input.P0_LEFT, Input.P0_RIGHT]) this.stella.input(a, 0);
     };
     this.pad.addEventListener('pointerup', end);
     this.pad.addEventListener('pointercancel', end);
-  }
-
-  _buildPaddle() {
-    this.wheel = el('div', 'st-wheel');
-    this.marker = el('div', 'st-wheel-marker');
-    this.wheel.appendChild(this.marker);
-    this.wheel.appendChild(el('span', '', '◀  spin to aim  ▶'));
-    this.padFire = el('button', 'st-fire', 'FIRE');
-    this.paddleRow = [this.wheel, this.padFire];
-    for (const n of this.paddleRow) this.el.appendChild(n);
-
-    bindPress(this.padFire, on => this._fire(on));
-
-    this.wheel.addEventListener('pointerdown', (e) => {
-      this._wheelId = e.pointerId; try { this.wheel.setPointerCapture(e.pointerId); } catch {}
-      this._wheelX = e.clientX; this.wheel.classList.add('active'); e.preventDefault();
-    });
-    this.wheel.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== this._wheelId) return;
-      const w = this.wheel.getBoundingClientRect().width || 1;
-      // Relative swipe: one wheel-width drag ≈ the full paddle range; lift and
-      // re-drag to keep spinning. Captures "speed of rotation" like a real dial.
-      this.paddleValue = clamp(this.paddleValue + (e.clientX - this._wheelX) * (65535 / w), -32767, 32767);
-      this._wheelX = e.clientX;
-      this.stella.paddle(0, Math.round(this.paddleValue));
-      this._updateMarker();
-      e.preventDefault();
-    });
-    const end = (e) => {
-      if (e.pointerId !== this._wheelId) return;
-      this._wheelId = null; this.wheel.classList.remove('active');
-    };
-    this.wheel.addEventListener('pointerup', end);
-    this.wheel.addEventListener('pointercancel', end);
-  }
-
-  _updateMarker() {
-    const w = this.wheel.getBoundingClientRect().width || 1;
-    const frac = (this.paddleValue + 32767) / 65535;       // 0..1
-    this.marker.style.left = (frac * (w - 40) + 20) + 'px';
-  }
-
-  // ---- input -------------------------------------------------------------
-  _fire(on) {
-    // Fire maps to the paddle button in paddle mode, joystick fire otherwise;
-    // the core routes Input.P0_FIRE to whichever controller is active.
-    this.stella.input(Input.P0_FIRE, on ? 1 : 0);
   }
 
   _padMove(e) {
@@ -162,22 +128,78 @@ export class TouchControls {
     this.stella.input(Input.P0_DOWN, dy > dead);
     this.stella.input(Input.P0_LEFT, dx < -dead);
     this.stella.input(Input.P0_RIGHT, dx > dead);
-    const m = Math.min(1, Math.hypot(dx, dy) / max);
-    const ang = Math.atan2(dy, dx);
+    const m = Math.min(1, Math.hypot(dx, dy) / max), ang = Math.atan2(dy, dx);
     this.knob.style.transform = `translate(${Math.cos(ang) * m * max * 0.5}px, ${Math.sin(ang) * m * max * 0.5}px)`;
   }
 
-  // ---- mode / visibility -------------------------------------------------
+  // ---- paddle: circular spin wheel ---------------------------------------
+  _buildPaddle() {
+    this.padFire = el('button', 'st-fire', 'FIRE');
+    this.wheel = el('div', 'st-wheel');
+    this.wheelKnob = el('div', 'st-wheel-knob');
+    this.wheel.appendChild(this.wheelKnob);
+    this.wheel.appendChild(el('div', 'st-wheel-hub', '↻'));
+    this.paddleRow = [this.padFire, this.wheel];
+    for (const n of this.paddleRow) this.el.appendChild(n);
+
+    bindPress(this.padFire, on => this._fire(on));
+
+    this.wheel.addEventListener('pointerdown', (e) => {
+      this._wheelId = e.pointerId; try { this.wheel.setPointerCapture(e.pointerId); } catch {}
+      this.wheel.classList.add('active');
+      this._wheelAngle = this._angleAt(e);   // anchor; no value jump
+      this._moveWheelKnob(this._wheelAngle);
+      e.preventDefault();
+    });
+    this.wheel.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this._wheelId) return;
+      const r = this.wheel.getBoundingClientRect();
+      const rad = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+      const a = this._angleAt(e);
+      if (rad > r.width * 0.16) {            // ignore jitter near the hub
+        let d = a - this._wheelAngle;
+        if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI;  // shortest arc
+        this.paddleValue = clamp(this.paddleValue + d * PADDLE_SENS, -32767, 32767);
+        this.stella.paddle(0, Math.round(this.paddleValue));
+      }
+      this._wheelAngle = a;
+      this._moveWheelKnob(a);
+      e.preventDefault();
+    });
+    const end = (e) => {
+      if (e.pointerId !== this._wheelId) return;
+      this._wheelId = null; this.wheel.classList.remove('active');
+    };
+    this.wheel.addEventListener('pointerup', end);
+    this.wheel.addEventListener('pointercancel', end);
+  }
+
+  _angleAt(e) {
+    const r = this.wheel.getBoundingClientRect();
+    return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
+  }
+  _moveWheelKnob(a) {
+    const rad = (this.wheel.getBoundingClientRect().width || 132) * 0.36;
+    this.wheelKnob.style.transform = `translate(${Math.cos(a) * rad}px, ${Math.sin(a) * rad}px)`;
+  }
+
+  // ---- input -------------------------------------------------------------
+  _fire(on) { this.stella.input(Input.P0_FIRE, on ? 1 : 0); }
+
+  // ---- mode / handedness / visibility ------------------------------------
   setMode(mode) {
     this.mode = mode === 'paddle' ? 'paddle' : 'joystick';
     const paddle = this.mode === 'paddle';
     for (const n of this.joyRow) n.style.display = paddle ? 'none' : '';
     for (const n of this.paddleRow) n.style.display = paddle ? '' : 'none';
-    if (paddle) { this.paddleValue = 0; this._updateMarker(); }
+    if (paddle) { this.paddleValue = 0; this._moveWheelKnob(-Math.PI / 2); }
   }
 
   // Pick the layout from the loaded game's controller type.
   update() { this.setMode(this.stella.usesPaddles ? 'paddle' : 'joystick'); }
+
+  // Put the movement control on the left (for left-handed players).
+  setLefty(on) { this.el.classList.toggle('lefty', !!on); }
 
   // v: true | false | 'auto' (auto = only on coarse-pointer / touch devices)
   setVisible(v) {
@@ -197,10 +219,10 @@ function el(tag, cls, text) {
 // Press-and-hold binding that survives the pointer leaving the element.
 function bindPress(node, cb) {
   node.addEventListener('pointerdown', (e) => {
-    try { node.setPointerCapture(e.pointerId); } catch {} node.classList.add('active');
-    cb(true); e.preventDefault();
+    try { node.setPointerCapture(e.pointerId); } catch {}
+    node.classList.add('active'); cb(true); e.preventDefault();
   });
-  const up = (e) => { node.classList.remove('active'); cb(false); };
+  const up = () => { node.classList.remove('active'); cb(false); };
   node.addEventListener('pointerup', up);
   node.addEventListener('pointercancel', up);
 }

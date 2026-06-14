@@ -144,7 +144,8 @@ the first `.a26`/`.bin`/`.rom` entry is used.
 | `muted` | boolean | off | Start with audio muted. |
 | `crop` | boolean | off | Crop overscan so games fill the frame "as seen on a CRT TV" (boolean preset = trim 8px off the left). Off = the faithful full signal. |
 | `crop-left` / `crop-right` / `crop-top` / `crop-bottom` | number (px) | 0 | Fine-grained per-side overscan crop in source-frame pixels. Each cartridge frames its picture differently (e.g. Kaboom! has an 8px border on *both* sides), so set these to make a specific game fill the frame. |
-| `touch` | `auto` \| `on` \| `off` | `auto` | On-screen touch controls below the screen, for phones/tablets. `auto` shows them only on touch (coarse-pointer) devices. They auto-switch between an 8-way D-pad + fire (joysticks) and a swipe wheel + fire (paddles). |
+| `touch` | `auto` \| `on` \| `off` | `auto` | On-screen touch controls below the screen, for phones/tablets. `auto` shows them only on touch (coarse-pointer) devices. They auto-switch between an 8-way D-pad + fire (joysticks) and an iPod-style circular spin wheel + fire (paddles). The movement control is on the **right** (Fire on the left) by default. |
+| `lefty` | boolean | off | Put the movement control on the **left** (Fire on the right) for left-handed players. |
 | `width` | CSS length | `100%` | Width of the element (e.g. `width="480px"`). Height follows the game's aspect ratio. Equivalent to setting the `--stella-width` CSS variable. |
 
 Boolean attributes follow the HTML convention — *presence* means on:
@@ -260,7 +261,7 @@ The scheme adapts to the cartridge's controller (auto-detected):
 | **Color / B-W** | `F3` |
 | **Difficulty L / R** | `F4` / `F5` |
 | **Gamepad** | D-pad / left stick + face buttons; **Start = Reset**, **Back = Select**. For paddle games the left stick X drives the dial. |
-| **Touch (mobile)** | On-screen controls appear below the screen on phones/tablets (the `touch` attribute): an 8-way D-pad + Fire for joystick games, or a swipe wheel + Fire for paddle games (auto-selected). |
+| **Touch (mobile)** | On-screen controls appear below the screen on phones/tablets (the `touch` attribute): an 8-way D-pad + Fire for joystick games, or an iPod-style circular spin wheel + Fire for paddle games (auto-selected). Movement control on the right by default; `lefty` flips it. |
 
 > Browsers sometimes intercept function keys, which is why **`Enter` also works
 > for Reset** and the on-screen toolbar provides Select/Reset buttons.

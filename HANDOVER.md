@@ -178,10 +178,12 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
 - **One harmless console line per load:** `File open/read error` (the `.pro`
   probe described in §6); cosmetic.
 - **On-screen touch controls** (`web/touch-controls.js`) provide a D-pad+fire
-  (joysticks) / swipe-wheel+fire (paddles), auto-shown on touch devices and in
-  both the app and the component (`touch` attribute). The paddle wheel is
-  relative-swipe; only paddle 0 is mapped. No on-screen Select/Reset (use the
-  toolbar) and no dedicated booster/2nd-fire buttons yet.
+  (joysticks) / iPod-style circular spin-wheel+fire (paddles), auto-shown on
+  touch devices and in both the app and the component (`touch` attribute). The
+  movement control is on the right by default (Fire left); `setLefty(true)` /
+  the `lefty` attribute flips it. The wheel is relative angular (≈0.75 turn =
+  full dial, `PADDLE_SENS`); only paddle 0 is mapped. No on-screen Select/Reset
+  (use the toolbar) and no 2nd-fire/booster button yet.
 
 ---
 
