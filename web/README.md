@@ -105,8 +105,13 @@ controls for mobile: D-pad+fire or circular paddle wheel, auto by game; movement
 on the right), `lefty` (movement on the left), `dpad-sensitivity` (0–1 D-pad
 responsiveness), `width`.
 Methods: `loadURL(url)`, `loadROM(bytes)`, `play()`, `pause()`, `select()`,
-`gameReset()`, `powerCycle()`, `forceControllers(left, right)`.
+`gameReset()`, `powerCycle()`, `setCrop(rect|bool)`, `resetCrop()`,
+`forceControllers(left, right)`; properties `crop`, `romMD5`.
 Events: `stella-ready`, `stella-load`, `stella-error`.
+
+With `controls`, the toolbar's **⚙** button opens a settings panel with live
+overscan-crop sliders; adjustments are remembered **per cartridge** in the
+browser (localStorage), shared with the full-page app.
 
 Input is scoped to the element (it captures the keyboard only while focused),
 so multiple emulators can coexist on one page.
@@ -136,6 +141,7 @@ The control scheme adapts to the cartridge's controller (auto-detected):
 |---|---|
 | `index.html` | Full-page app shell, UI, DOM wiring |
 | `example.html` | Minimal `<stella-emulator>` drop-in demo |
+| `oystron.html` | Bundled playable demo (Oystron — freeware) |
 | `stella-element.js` | `<stella-emulator>` custom element (Shadow DOM) |
 | `app.js` | `Stella` class: module load, run loop, canvas blit, audio, input, ZIP |
 | `stella-audio-worklet.js` | Ring-buffer `AudioWorklet` processor |
@@ -145,6 +151,7 @@ The control scheme adapts to the cartridge's controller (auto-detected):
 | `../src/os/wasm/build.sh` | Build script |
 | `../src/os/wasm/headless-test.mjs` | Node smoke test (boots a ROM headless) |
 | `../src/os/wasm/input-test.mjs` | Node test asserting keyboard/paddle reach the hardware |
+| `../src/os/wasm/screenshot.mjs` | Node: render a ROM frame to PNG (headless) |
 
 ## Testing
 

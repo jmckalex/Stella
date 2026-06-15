@@ -139,7 +139,7 @@ the first `.a26`/`.bin`/`.rom` entry is used.
 | Attribute | Type | Default | Description |
 |---|---|---|---|
 | `src` | URL | — | ROM to fetch and run. **Reactive**: changing it reloads. |
-| `controls` | boolean | off | Show the built-in toolbar (Load, Pause, Select, Reset, Power, Fullscreen, Mute). |
+| `controls` | boolean | off | Show the built-in toolbar (Load, Pause, Select, Reset, Power, Fullscreen, Mute, and a **⚙ Settings** button that opens a crop/overscan panel — see [Adjusting and remembering the crop](#adjusting-and-remembering-the-crop)). |
 | `bare` | boolean | off | Render only the screen — no toolbar and no "click to load" overlay. Use when your page provides its own UI. |
 | `muted` | boolean | off | Start with audio muted. |
 | `crop` | boolean | off | Crop overscan so games fill the frame "as seen on a CRT TV" (boolean preset = trim 8px off the left). Off = the faithful full signal. |
@@ -203,8 +203,25 @@ el.addEventListener('stella-ready', async () => {
 
 ### Adjusting and remembering the crop
 
-The crop is fully scriptable, and `romMD5` gives you a stable key for persisting
-a crop per cartridge:
+**With `controls`, this is built in.** The toolbar's **⚙** button opens a
+settings panel with four live crop sliders (left / right / top / bottom). Moving
+a slider applies the crop instantly and **remembers it for that cartridge** in
+the browser's `localStorage` (keyed by `romMD5`), so the next time the same game
+loads, its crop is restored automatically. The panel also offers:
+
+- **Reset this game** — forget this cartridge's saved crop (revert to the host's
+  `crop`/`crop-*` attributes, or a saved default, or none).
+- **Set as default** — store the current values as the default for any game that
+  has no per-cartridge override.
+
+The effective crop on load follows this precedence:
+**per-ROM saved override → host `crop`/`crop-*` attributes → global default → none.**
+Storage keys (`stella.crop.rom.<md5>`, `stella.crop.global`) are shared with the
+full-page app, so adjustments carry across both.
+
+You can also drive all of this yourself — the crop is fully scriptable, and
+`romMD5` gives you a stable key for your own persistence (e.g. for a `bare`
+embed with no toolbar):
 
 ```js
 el.addEventListener('stella-load', () => {
@@ -219,9 +236,6 @@ function rememberCrop() {
 }
 el.resetCrop();                              // or clear it entirely
 ```
-
-(The full-page app, `index.html`, already does exactly this — its **⚙ Crop…**
-panel remembers a crop per cartridge plus a global default, both resettable.)
 
 ---
 

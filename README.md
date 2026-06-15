@@ -55,9 +55,11 @@ The entire emulator is one custom element. Include the module and add the tag:
 Common attributes: `src`, `controls`, `bare` (screen only), `muted`,
 `crop`/`crop-left`/`crop-right`/`crop-top`/`crop-bottom` (trim overscan so games
 fill the frame "as seen on TV"), `touch`, `lefty`, `dpad-sensitivity`, `width`.
-Methods include `loadURL()`, `play()`, `pause()`, `gameReset()`, `powerCycle()`,
-and `forceControllers()`; it emits `stella-ready` / `stella-load` /
-`stella-error`. Full reference: **[web/stella-emulator.md](web/stella-emulator.md)**.
+With `controls`, the toolbar's **⚙** button opens a settings panel with live
+crop sliders that are **remembered per cartridge** in the browser. Methods
+include `loadURL()`, `play()`, `pause()`, `gameReset()`, `powerCycle()`, and
+`forceControllers()`; it emits `stella-ready` / `stella-load` / `stella-error`.
+Full reference: **[web/stella-emulator.md](web/stella-emulator.md)**.
 
 ## Try it locally
 

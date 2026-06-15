@@ -168,12 +168,28 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
   bottom blanking), so a one-size crop can't work. `stella_set_crop(l,r,t,b)`
   trims each side independently (source-frame px); `convertFrame()` offsets by
   l/t and shrinks by l+r / t+b; `stella_aspect()` derives the ratio from the
-  cropped vs full dimensions. The full-page app has a **⚙ Crop…** settings panel
+  cropped vs full dimensions. **Both** the full-page app *and* the
+  `<stella-emulator>` component (with `controls`) have a **⚙** settings panel
   (4 live sliders) that remembers a crop **per cartridge** (keyed by the ROM's
   MD5 from `stella_rom_md5()`) plus a resettable global default, in
-  `localStorage`. The component exposes a programmatic API — `el.setCrop(rect|
-  bool)`, `el.resetCrop()`, `el.crop`, `el.romMD5` — and `crop` /
-  `crop-left/right/top/bottom` attributes.
+  `localStorage`. The two share the same keys (`stella.crop.rom.<md5>`,
+  `stella.crop.global`) so adjustments carry across both. The component also
+  exposes a programmatic API — `el.setCrop(rect|bool)`, `el.resetCrop()`,
+  `el.crop`, `el.romMD5` — and `crop` / `crop-left/right/top/bottom` attributes.
+  Effective-crop precedence in the component: per-ROM saved → host attributes →
+  global default → none.
+- **Keyboard `preventDefault` must run on auto-repeat too** (`app.js`
+  `bindKeyboard`). The keydown handler must `preventDefault()` on *every* keydown
+  for a key it owns, **including OS auto-repeat events** (fired while a key is
+  held) — only the *input* is sent once (on the non-repeat press). An earlier
+  `if (!e.repeat && handle(...))` short-circuit skipped `preventDefault` on
+  repeats, so holding Arrow/Space scrolled the page.
+- **Focus ring must match the keyboard scope** (`stella-element.js`). The toolbar
+  buttons are siblings of `.wrap` (where the keyboard listener lives), so a
+  `:host(:focus-within)` ring lit up even when a button was focused — but keys
+  don't reach the game from there. Fixed: the ring is `.wrap:focus` (honest), and
+  clicking any toolbar button hands focus back to `.wrap` so play resumes without
+  a second click.
 - **Template-literal gotcha.** The element's big `TEMPLATE` is a JS template
   literal — never put backticks in comments inside it (silently closes the
   literal; `node --check` tolerates it, browsers throw).
@@ -240,8 +256,9 @@ so deploying is just copying `web/` to any static host.
 2. **Save-state UI** — the core already supports it (`Serializer`/`StateManager`).
 3. **Touch-control polish** — on-screen Select/Reset, a second fire/booster
    button, and an absolute-position paddle option (see `web/touch-controls.js`).
-4. **Settings UI** — palette, TV filter, phosphor, region, stereo are all
-   exposed in the C ABI (`stella_set_*`) but only partly surfaced.
+4. **More settings UI** — the component's **⚙** panel now covers overscan crop
+   (per-ROM, persisted in `localStorage`); palette, TV filter, phosphor, region
+   and stereo are exposed in the C ABI (`stella_set_*`) but not yet surfaced.
 5. **Controller-remap UI** (keymap is in `app.js DEFAULT_KEYMAP`).
 6. **Host config** — serve `stella.wasm` gzipped/brotli + `application/wasm`.
 
@@ -255,12 +272,16 @@ src/os/wasm/wasm_main.cxx         C++ Emscripten glue / C ABI
 src/os/wasm/build.sh              build script
 src/os/wasm/headless-test.mjs     node: video/audio smoke test
 src/os/wasm/input-test.mjs        node: input-to-hardware test
+src/os/wasm/screenshot.mjs        node: render a ROM frame to PNG (headless)
 web/index.html                    full-page app
 web/app.js                        Stella driver class
 web/stella-audio-worklet.js       audio ring-buffer worklet
 web/touch-controls.js             on-screen touch controls (mobile)
-web/stella-element.js             <stella-emulator> custom element
+web/stella-element.js             <stella-emulator> custom element (incl. ⚙ crop panel)
 web/example.html                  component demo (with live event log)
+web/oystron.html                  bundled playable demo page (Oystron)
+web/oystron.bin, web/oystron.txt  Oystron ROM (freeware) + its required docs/license
+web/oystron-demo.png              README screenshot
 web/stella-emulator.md            component documentation (markdown)
 web/stella-emulator.html          component documentation (standalone HTML)
 web/README.md                     web/ overview
