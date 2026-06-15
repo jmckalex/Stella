@@ -5,7 +5,13 @@ the Stella Atari 2600 emulator that runs in any modern browser — canvas video,
 Web Audio sound, and keyboard / pointer / gamepad input — plus a drop-in
 `<stella-emulator>` custom element, documentation, and tests.
 
-Last updated: 2026-06-13.
+Last updated: 2026-06-15.
+
+**New since the last handover:** live deployment to a static host (§7), a
+permissively-licensed demo ROM so the project can ship something playable
+without bundling copyrighted carts (§7), the emsdk toolchain relocated to a
+global install (§3), and a publishing/upstreaming guide for taking this to
+GitHub and the Stella project (§12).
 
 ---
 
@@ -54,10 +60,14 @@ read-backs for the tests.
 
 ## 3. Build
 
-Requires the Emscripten SDK.
+Requires the Emscripten SDK (currently emcc **6.0.0**).
 
-- emsdk is installed at **`/Users/jalex/Downloads/emsdk`** (outside the repo).
-  `build.sh` sources it automatically, or set `EMSDK` to an emsdk checkout.
+- emsdk is installed at **`~/Applications/emsdk`** and is now on `PATH` globally
+  (sourced from `~/.zprofile`), so `em++`/`emcc` are available in any fresh
+  terminal — no manual sourcing needed.
+- If `em++` is *not* on `PATH`, `build.sh` auto-discovers an emsdk checkout,
+  trying `$EMSDK` → `~/Applications/emsdk` → `../emsdk` (sibling of the repo).
+  Set `EMSDK` to override.
 
 ```sh
 # from the repo root
@@ -170,7 +180,36 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
 
 ---
 
-## 7. Known limitations / deferred
+## 7. Deployment & demo ROM
+
+The build is a pile of static files (no server-side code, no special headers),
+so deploying is just copying `web/` to any static host.
+
+- **Live demo.** A copy is deployed to
+  <https://jmckalex.org/software/Stella/>. The deploy lives outside this repo at
+  `~/Sites/jmckalex/software/Stella/` (a plain working copy, not git) with a
+  `Makefile` that rsyncs over SSH:
+  ```sh
+  make            # dry run — preview what would upload (default target)
+  make sync       # upload
+  make sync ARGS=--delete   # also prune remote files removed locally
+  ```
+  `--chmod=D755,F644` forces web-safe permissions on the server; `Makefile` and
+  `.DS_Store` are excluded. **Do not run `make sync` without being asked.**
+- **MIME types matter.** The host must serve `.wasm` as `application/wasm` and
+  `.js`/`.mjs` as `text/javascript`; verified live (200s, correct types). If a
+  host mislabels `.wasm`, instantiation falls back to a slow path or fails.
+- **Demo ROM (publishable).** Copyrighted carts (Pitfall!, Kaboom!, …) **must
+  not** be committed or redistributed. For a playable out-of-the-box demo,
+  **Pipes 2600** is bundled on the live site — it's an original homebrew released
+  under the **MIT license** (`pipe2600.bin` + `pipe2600-LICENSE.txt`). It's a
+  paddle/joystick puzzle game and is safe to publish. (The live page currently
+  auto-loads Pitfall for the author's own use; for the public repo/site, point
+  the demo at the MIT ROM — see §12.)
+
+---
+
+## 8. Known limitations / deferred
 
 - **No persistence.** SaveKey/AtariVox EEPROM, high scores, and save-states use
   MEMFS and are lost on reload. A future enhancement could persist them via
@@ -195,7 +234,7 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
 
 ---
 
-## 8. Suggested next steps
+## 9. Suggested next steps
 
 1. **Persistent saves** via `IDBFS` (mount at the nvram/save path; `FS.syncfs`).
 2. **Save-state UI** — the core already supports it (`Serializer`/`StateManager`).
@@ -208,7 +247,7 @@ Test ROMs: `test/roms/profile/*.bin` in-repo; zipped ROMs in `~/Downloads`
 
 ---
 
-## 9. File inventory (this port)
+## 10. File inventory (this port)
 
 New:
 ```
@@ -239,7 +278,7 @@ src/os/libretro/StellaLIBRETRO.cxx  reset cached video pointers in destroy()
 
 ---
 
-## 10. C ABI quick reference (`wasm_main.cxx`)
+## 11. C ABI quick reference (`wasm_main.cxx`)
 
 Exported `stella_*` functions (see `EXPORTED_FUNCTIONS` in `build.sh`):
 `load_rom`, `run_frame`, `reset`, `video_ready`, `frame_buffer`,
@@ -251,3 +290,74 @@ Exported `stella_*` functions (see `EXPORTED_FUNCTIONS` in `build.sh`):
 
 Input action codes (the JS↔C contract) live in `StellaInputAction`
 (`wasm_main.cxx`) mirrored by `Input` in `web/app.js`.
+
+---
+
+## 12. Publishing to GitHub & upstreaming to Stella
+
+The goal: push this to GitHub and share it with the Stella project. The work is
+in good shape for that — here's the state and the checklist.
+
+### License & redistribution — already clean
+- This repo is a fork of **Stella, GPLv2** (`License.txt`, `Copyright.txt`).
+  The port is all GPLv2-compatible additions, so the whole thing can be
+  published as-is under GPLv2. Keep the existing license/copyright files.
+- **No copyrighted ROMs are tracked** — verified: `test/roms/` is gitignored and
+  `git ls-files` shows zero `.bin`/`.a26`/`.zip`. Keep it that way. The only ROM
+  safe to commit/ship is the **MIT-licensed Pipes 2600** (`pipe2600.bin` +
+  `pipe2600-LICENSE.txt`); include its license file alongside it.
+- Credit Champ Games etc. only as *test targets* — do not bundle their carts.
+
+### Repo state
+- Branch **`main`**, **no git remote yet** (this is a fresh local repo, not a
+  GitHub clone of upstream Stella).
+- **2 uncommitted changes** from the toolchain move: `src/os/wasm/build.sh`
+  (emsdk auto-discovery) and `web/README.md` (build docs). Commit these before
+  pushing.
+- History is a clean series of feature commits (crop, touch controls, audio
+  fixes, …). Note the repo was `git init`'d locally on 2026-06-13 over a
+  pristine Stella 7.0 tree — it is **not** connected to upstream Stella's git
+  history, so a PR to Stella should be assembled from the diff (below), not a
+  branch push.
+
+### Before the first public push
+1. **Commit the 2 pending files.**
+2. **Point the demo at the MIT ROM** (not a copyrighted cart): set
+   `web/example.html` / any landing page to auto-load `pipe2600.bin`, and copy
+   `pipe2600.bin` + `pipe2600-LICENSE.txt` into `web/`. (The author's private
+   site can keep auto-loading Pitfall; the public repo should not.)
+3. **Scrub personal absolute paths** if you'd rather not publish them — this
+   `HANDOVER.md` mentions `~/Applications/emsdk`, `~/Sites/...`, and
+   `jmckalex.org`. Harmless, but consider whether HANDOVER.md belongs in the
+   public repo at all (it's a working doc; `web/README.md` is the user-facing
+   one). Easiest: add `HANDOVER.md` to `.gitignore`, or keep it — your call.
+4. **Add a top-level `README`** (or symlink/point to `web/README.md`) framing it
+   as "Stella, in the browser (WebAssembly)" with the live-demo link and a
+   screenshot/GIF. This is what the Stella maintainers will see first.
+5. `gh repo create` (public), `git push -u origin main`.
+
+### Sharing with the Stella project
+Two cleanly separable contributions — keep them distinct when you reach out:
+
+- **(a) Two small core fixes worth a real PR upstream.** These are not
+  WASM-specific and stand on their own merit:
+  - `StellaLIBRETRO::destroy()` not clearing the cached `render_surface` /
+    `render_width` / `render_height` — a latent **libretro bug** (garbled video
+    after loading a second ROM). Good standalone PR.
+  - `TimerManager` gaining a thread-free, pump-from-the-frame path under
+    `__EMSCRIPTEN__` (`serviceTimers()`), fully guarded so no other platform is
+    affected. Frame this as "enables single-threaded/Emscripten builds."
+- **(b) The browser frontend itself** (`src/os/wasm/` + `web/`). This is larger
+  and more opinionated; the maintainers may prefer it as a companion repo or a
+  `contrib/` addition rather than core. Best opened as a discussion/issue first
+  ("WebAssembly port — interested in hosting it?") linking the live demo, rather
+  than a giant unsolicited PR.
+- Stella dev channels: the **GitHub repo `stella-emu/stella`** (issues /
+  discussions) and the AtariAge Stella thread. Lead with the live demo URL — a
+  working link does more than a diff.
+
+### Build reproducibility for outside contributors
+`build.sh` derives its source list from `src/os/libretro/Makefile.common`, so it
+tracks upstream automatically. A contributor only needs emsdk on `PATH` (or
+`$EMSDK` set) and `./src/os/wasm/build.sh`. Worth stating the tested toolchain
+(emcc 6.0.0) in the README so version drift is diagnosable.

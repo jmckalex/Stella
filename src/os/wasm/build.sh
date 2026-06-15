@@ -22,12 +22,16 @@ OUT="$ROOT/web"
 mkdir -p "$OUT"
 
 # --- make em++ available --------------------------------------------------
+# If em++ isn't already on PATH, source an emsdk checkout. Honour $EMSDK first,
+# then the canonical install location, then a sibling checkout (legacy layout).
 if ! command -v em++ >/dev/null 2>&1; then
-  EMSDK_DIR="${EMSDK:-$ROOT/../emsdk}"
-  if [ -f "$EMSDK_DIR/emsdk_env.sh" ]; then
-    # shellcheck disable=SC1091
-    source "$EMSDK_DIR/emsdk_env.sh" >/dev/null 2>&1
-  fi
+  for EMSDK_DIR in "${EMSDK:-}" "$HOME/Applications/emsdk" "$ROOT/../emsdk"; do
+    if [ -n "$EMSDK_DIR" ] && [ -f "$EMSDK_DIR/emsdk_env.sh" ]; then
+      # shellcheck disable=SC1091
+      source "$EMSDK_DIR/emsdk_env.sh" >/dev/null 2>&1
+      break
+    fi
+  done
 fi
 command -v em++ >/dev/null 2>&1 || {
   echo "error: em++ not found. Install the Emscripten SDK or set EMSDK." >&2

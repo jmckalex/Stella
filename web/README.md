@@ -51,9 +51,10 @@ Notable design points:
 
 ## Building
 
-You need the Emscripten SDK. If `em++` isn't already on your `PATH`, point the
-`EMSDK` environment variable at an emsdk checkout (the script will source it);
-by default it looks for `../emsdk` relative to the repo root.
+You need the Emscripten SDK. If `em++` isn't already on your `PATH`, the script
+sources an emsdk checkout automatically — it looks at `$EMSDK`, then
+`~/Applications/emsdk`, then `../emsdk` relative to the repo root. Set the
+`EMSDK` environment variable to override.
 
 ```sh
 # from the repo root
