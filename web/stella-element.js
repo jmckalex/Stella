@@ -84,6 +84,14 @@ const TEMPLATE = `
     }
     .overlay[hidden] { display: none; }
     .overlay b { color: #fff; font-size: 16px; }
+    .overlay.loading { cursor: default; }
+    .spinner {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 3px solid rgba(255,255,255,.22); border-top-color: var(--accent);
+      animation: stella-spin 0.8s linear infinite;
+    }
+    .spinner[hidden] { display: none; }
+    @keyframes stella-spin { to { transform: rotate(360deg); } }
     .bar {
       display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
       justify-content: center;          /* centre the toolbar under the screen */
@@ -115,7 +123,7 @@ const TEMPLATE = `
   </style>
   <div class="wrap" part="screen" tabindex="0">
     <canvas></canvas>
-    <div class="overlay"><b>Atari 2600</b><span class="hint">Click to load a ROM</span></div>
+    <div class="overlay"><span class="spinner" hidden></span><b>Atari 2600</b><span class="hint">Click to load a ROM</span></div>
   </div>
   <div class="bar" part="controls" hidden>
     <label class="file">📂 Load<input type="file" accept=".a26,.bin,.rom,.zip"></label>
@@ -155,6 +163,7 @@ class StellaEmulator extends HTMLElement {
     this._canvas = this.shadowRoot.querySelector('canvas');
     this._overlay = this.shadowRoot.querySelector('.overlay');
     this._hint = this.shadowRoot.querySelector('.hint');
+    this._spinner = this.shadowRoot.querySelector('.spinner');
     this._bar = this.shadowRoot.querySelector('.bar');
     this._statusEl = this.shadowRoot.querySelector('.status');
     this._ready = null;
@@ -188,6 +197,10 @@ class StellaEmulator extends HTMLElement {
 
     this._wireUI();
 
+    // Booting the core means fetching + compiling the ~3 MB WASM, which can take
+    // a few seconds on the first (uncached) visit — show a spinner meanwhile so
+    // it doesn't look hung.
+    this._setLoading('Starting…');
     this._ready = this.stella.init();
     await this._ready;
     this._setupSettings();   // wires the ⚙ panel and applies the baseline crop
@@ -195,6 +208,7 @@ class StellaEmulator extends HTMLElement {
 
     const src = this.getAttribute('src');
     if (src) this.loadURL(src);
+    else if (!this.hasAttribute('bare')) this._setHint('Click to load a ROM');
   }
 
   _emit(type, detail) {
@@ -276,8 +290,8 @@ class StellaEmulator extends HTMLElement {
   // ---- public API --------------------------------------------------------
   async loadURL(url) {
     await this._ready;
-    this._setHint('Loading…');
     const name = url.split('/').pop();
+    this._setLoading('Loading ' + name + '…');
     try {
       const resp = await fetch(url);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -293,6 +307,7 @@ class StellaEmulator extends HTMLElement {
 
   async loadROM(data, name = 'rom') {
     await this._ready;
+    this._setLoading('Loading…');
     const buf = data instanceof Uint8Array ? data.buffer : data;
     const ok = await this.stella.loadFile(buf, name);
     this._afterLoad(ok, name);
@@ -341,7 +356,20 @@ class StellaEmulator extends HTMLElement {
     this._emit('stella-load', { name, paddles: this.stella.usesPaddles });
   }
 
-  _setHint(t) { if (this._hint) this._hint.textContent = t; this._overlay.hidden = false; }
+  _setHint(t) {
+    if (this._hint) this._hint.textContent = t;
+    if (this._spinner) this._spinner.hidden = true;
+    this._overlay.classList.remove('loading');
+    this._overlay.hidden = false;
+  }
+  // Loading state: spinner + message. Skipped in `bare` mode (no overlay there).
+  _setLoading(msg) {
+    if (this.hasAttribute('bare')) return;
+    if (this._hint) this._hint.textContent = msg;
+    if (this._spinner) this._spinner.hidden = false;
+    this._overlay.classList.add('loading');
+    this._overlay.hidden = false;
+  }
   _resumeAudio() { if (this.stella?.audioCtx?.state === 'suspended') this.stella.audioCtx.resume(); }
   _syncPause() {
     const b = this.shadowRoot.querySelector('.pause');
