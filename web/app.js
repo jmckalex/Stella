@@ -340,7 +340,16 @@ export class Stella {
   bindKeyboard(target) {
     this.unbindKeyboard();
     this._kbTarget = target;
-    this._kbDown = (e) => { if (!e.repeat && this.handleKeyCode(e.code, true)) e.preventDefault(); };
+    // preventDefault must fire on EVERY keydown for a key we own — including the
+    // OS auto-repeat events emitted while a key is held — or the browser still
+    // scrolls the page on those repeats (ArrowDown/Space). The state change is
+    // only sent to the emulator once, on the initial (non-repeat) press; the key
+    // stays "down" in hardware until keyup.
+    this._kbDown = (e) => {
+      if (this.keymap[e.code] === undefined) return;   // not ours: leave it to the page
+      e.preventDefault();
+      if (!e.repeat) this.handleKeyCode(e.code, true);
+    };
     this._kbUp   = (e) => { if (this.handleKeyCode(e.code, false)) e.preventDefault(); };
     target.addEventListener('keydown', this._kbDown);
     target.addEventListener('keyup', this._kbUp);
