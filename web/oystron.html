@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oystron — Atari 2600 in your browser</title>
+<style>
+  body { background:#14161c; color:#e8e8ea; font-family:system-ui,sans-serif;
+         max-width:720px; margin:0 auto; padding:24px; line-height:1.5; }
+  h1 span { color:#e8821e; }
+  a { color:#e8821e; }
+  stella-emulator { display:block; width:520px; max-width:100%; margin:18px auto; }
+  .meta { color:#9aa0ad; font-size:13px; }
+  kbd { background:#1e2129; border:1px solid #2c3038; border-radius:4px; padding:1px 5px; }
+</style>
+<!-- One module; all assets resolve relative to it. -->
+<script type="module" src="./stella-element.js"></script>
+</head>
+<body>
+  <h1><span>Oystron</span> — Atari 2600, in your browser</h1>
+
+  <!-- The whole emulator is one custom element. Point it at a ROM and it plays. -->
+  <stella-emulator id="vcs" src="oystron.bin" controls crop touch></stella-emulator>
+
+  <p><b>How to play.</b> Click the screen to focus it (and to enable sound), then
+  use the <kbd>arrow keys</kbd> to move and <kbd>Space</kbd> to fire. Shoot the
+  oysters to turn them into pearls; line up eight pearls to make a bomb, then use
+  it on the Oystron boss. On a touch device, on-screen controls appear
+  automatically. Press <kbd>Enter</kbd> (or the <b>Reset</b> button) to start a
+  new game.</p>
+
+  <p class="meta"><b>Oystron</b> © 1997 Piero Cavina — freeware, freely
+  distributable when accompanied by its
+  <a href="oystron.txt">documentation</a> (included here). The emulator is
+  <a href="https://stella-emu.github.io/" target="_blank" rel="noopener">Stella</a>,
+  compiled to WebAssembly. ROMs are processed entirely in your browser and are
+  never uploaded.</p>
+</body>
+</html>
